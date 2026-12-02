@@ -1,15 +1,15 @@
 {
   "schema": "sophia.proposal/1",
-  "proposalId": "SAMPLE-QC-2026-11-27-b",
-  "documentId": "SAMPLE-QC",
+  "proposalId": "QC-SYS-001-2026-12-02-b",
+  "documentId": "QC-SYS-001",
   "baseDocumentVersion": "1",
   "author": "SOPHIA agent (Copilot)",
-  "intent": "Add the receiving cards",
+  "intent": "Add the printing cards",
   "operations": [
     {
       "op": "insertAfter",
-      "targetBlockId": "b-qcdelivtb1",
-      "html": "<div class=\"cards\"><section><h3>Check the delivery</h3><p>Compare the delivery note with your order.</p></section><section><h3>Missing items</h3><p>Report them in <b>My orders</b>.</p></section></div>"
+      "targetBlockId": "b-qcsavetb01",
+      "html": "<div class=\"cards\"><section><h3>Print</h3><p>Use <b>Print</b>: the footer shows ID, version and status.</p></section><section><h3>Keep it current</h3><p>Review the card when the SOP changes.</p></section></div>"
     }
   ]
 }

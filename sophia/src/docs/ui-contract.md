@@ -1,4 +1,4 @@
-# SOPHIA V80 · Developer contract (firmware for Copilot / GPT)
+# SOPHIA V81 · Developer contract (firmware for Copilot / GPT)
 
 Use this when you change the EDITOR (not a document). It is embedded in every file
 (`#sophia-ui-contract`) and lives in the repository as `sophia/src/docs/ui-contract.md`.
@@ -30,13 +30,22 @@ Repository extras: `sophia/ARCHITECTURE.md` (full guide with recipes) and `sophi
     language (`09-lang-es/fr/it/de/pt`), all with the same keys (lint E8). Texts with numbers use
     templates: `"Page {n}": "Página {n}"`. A missing translation shows English. Never translate the
     document, the firmware or the record; containers showing document text get `translate="no"`.
-11. Inline code must never contain the literal closing-script sequence or an HTML comment opener —
+11. **Company-neutral engine.** Nothing company-specific goes into `sophia/src`: the logo, company
+    name, origin of the company template, company colours and page adjustments live in the
+    **company profile** (`sophia/brands/<id>/`, built into `#sophia-brand` and
+    `style[data-sophia="brand"]`; read it as `SOPHIA.brand`). Develop and test with the
+    company-neutral reference documents in `sophia/samples` ("New SOP system declaration").
+    Real company documents and real company profiles never go to the repository
+    (`sophia/brands/local/` is ignored by git).
+12. Inline code must never contain the literal closing-script sequence or an HTML comment opener —
     write `'\x3c/script>'` instead (build.py refuses such files).
 
 ## 1. File assembly (build.py and 50-persist serializeFile produce the same shape)
 head styles: `fonts` (DM Sans, OFL) · `tokens` · `paper` (profile sheet + paper.common) ·
-one `ui:NN-name` per module stylesheet (name order) · `print` (last).
+`brand` (optional: the company's page adjustments) · one `ui:NN-name` per module stylesheet
+(name order) · `print` (last).
 body: zone markers + `main#document[data-sophia-zone=document]` · `#record` · `#sophia-pid-registry` ·
+`#sophia-brand` (company profile, when the file was built for a company) ·
 `script[data-sophia-doc]` (agent-brief, ui-contract, changelog, proposal-schema) · `script[data-sophia-module]` in name order.
 The saved file is rebuilt from these pristine parts (a quine): what you put in a module is what
 every saved copy carries.

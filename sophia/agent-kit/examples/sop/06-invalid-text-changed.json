@@ -1,7 +1,7 @@
 {
   "schema": "sophia.proposal/1",
-  "proposalId": "SAMPLE-SOP-2026-11-27-e",
-  "documentId": "SAMPLE-SOP",
+  "proposalId": "SOP-SYS-001-2026-12-02-f",
+  "documentId": "SOP-SYS-001",
   "baseDocumentVersion": "1",
   "author": "SOPHIA agent (Copilot)",
   "intent": "Replace a block whose text changed since the map was exported",
@@ -9,7 +9,7 @@
     {
       "op": "replaceBlock",
       "targetBlockId": "b-scopetext1",
-      "expectedText": "Describe how to order chemicals.",
+      "expectedText": "Describe how SOPs are written.",
       "html": "<p>New scope text.</p>"
     }
   ]

@@ -6,11 +6,11 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 This repository (`javdomvid/Claude-Code`) holds **documentation and tooling for Project SOPHIA**, an offline single-file HTML document studio (SOP and Quick Card editors). It is **not** the Claude Code CLI source; for questions about the Claude Code CLI itself, use the `claude-code-guide` agent or public docs.
 
-The SOPHIA HTML documents themselves (V74 base, V75–V78 deliveries) are **deliberately not committed**: they contain corporate content, logos and test PID keys. They are exchanged as conversation attachments. Do not add them to the repo without the owner's explicit consent. Since V77 the **editor source** is committed in `sophia/` (engine, styles, fonts, docs, build, tests) — it contains no document content.
+The owner's real SOPHIA HTML documents (V74 base and later deliveries) are **deliberately not committed**: they contain corporate content, logos and PID keys. They are exchanged as conversation attachments. Do not add them, their logos or their PID keys to the repo without the owner's explicit consent. Since V77 the **editor source** is committed in `sophia/` — company-neutral since V81: develop, test and deliver with the neutral reference documents (`sophia/samples`, SOP-SYS-001 "New SOP system declaration" + QC-SYS-001) and apply a company only through a company profile (`sophia/brands/<id>`; real companies in the git-ignored `sophia/brands/local/`, or taken from one of the company's files with `build.py --brand <file.html>`; their PIDs with `--pids-from <file.html>`).
 
 ## Layout
 
-- `sophia/` — **V80 source** (current): start with `sophia/ARCHITECTURE.md` (layers, change flow, safety net, recipes) and `sophia/MODULES.md` (generated module map). `build.py` (runs `tools/lint.py`, then source + any V74–V79 document → single HTML), `tools/lint.py` (architecture check; `--map` regenerates MODULES.md), `tools/snapshot.cjs` (interface before/after diff), `tools/finalize.cjs` (deliver already upgraded), `tools/check.sh` (whole safety net on the fictional samples; also the GitHub workflow `.github/workflows/sophia-checks.yml`), `tools/validate-proposal.cjs`, `tests/unit.cjs` (19 checks), `tests/functional.cjs` (49 Chromium checks), `tests/performance.cjs` (long-document budgets), `samples/` (fictional SOP + Quick Card with a demo PID — the only SOPHIA documents allowed in the repo; `make_long.py` for ~40 pages), `agent-kit/` (Copilot proposal kit), `src/engine/NN-*.js` (modules in load order, each with a module card; layers CORE → SAFETY → DOCUMENT → FEATURE → SHELL → BOOT), `src/styles/` (tokens · paper.sop/qc + paper.common · print) and `src/styles/ui/NN-name.css` (one stylesheet per module), `src/fonts/` (DM Sans, OFL), `src/docs/` (agent-brief = document-agent firmware, ui-contract = developer firmware, changelog; embedded in every built file)
+- `sophia/` — **V81 source** (current): start with `sophia/ARCHITECTURE.md` (layers, change flow, safety net, recipes) and `sophia/MODULES.md` (generated module map). `build.py` (runs `tools/lint.py`, then source + any V74–V81 document (+ optional company profile `--brand`) → single HTML), `tools/lint.py` (architecture check; `--map` regenerates MODULES.md), `tools/snapshot.cjs` (interface before/after diff), `tools/finalize.cjs` (deliver already upgraded), `tools/check.sh` (whole safety net on the neutral reference documents, incl. a rebuild for the fictional `example` company; also the GitHub workflow `.github/workflows/sophia-checks.yml`), `tools/validate-proposal.cjs`, `tests/unit.cjs` (21 checks), `tests/functional.cjs` (50 Chromium checks), `tests/performance.cjs` (long-document budgets), `samples/` (company-neutral reference SOP + Quick Card with a demo PID — the only SOPHIA documents allowed in the repo; `make_long.py` for ~40 pages), `brands/` (company profiles: `neutral`, fictional `example`, git-ignored `local/` for real companies; see `brands/README.md`), `agent-kit/` (Copilot proposal kit), `src/engine/NN-*.js` (modules in load order, each with a module card; layers CORE → SAFETY → DOCUMENT → FEATURE → SHELL → BOOT), `src/styles/` (tokens · paper.sop/qc + paper.common · print) and `src/styles/ui/NN-name.css` (one stylesheet per module), `src/fonts/` (DM Sans, OFL), `src/docs/` (agent-brief = document-agent firmware, ui-contract = developer firmware, changelog; embedded in every built file)
 - `docs/sophia-audit/` — audit of SOPHIA V74 and the V75 hand-off (Spanish):
   - `01_INFORME_AUDITORIA.md` findings by severity, with V75 status
   - `02_ARQUITECTURA_OBJETIVO.md` target architecture (engine + data, block model, integrity, agent proposals)
@@ -24,15 +24,15 @@ The SOPHIA HTML documents themselves (V74 base, V75–V78 deliveries) are **deli
 ## Commands
 
 ```bash
-# V80: everything on the fictional samples (what CI runs)
+# V81: everything on the neutral reference documents (what CI runs)
 bash sophia/tools/check.sh                                   # --quick skips functional + performance
 
 # architecture check, build from any SOPHIA document, finalize (already upgraded), then test
 python3 sophia/tools/lint.py                                # also runs inside build.py; --map regenerates MODULES.md
-python3 sophia/build.py <document.html> <out.html>
+python3 sophia/build.py <document.html> <out.html> [--brand <brands/id | company-file.html>] [--pids-from <file.html>]
 node sophia/tools/finalize.cjs <out.html> <final.html>
-node sophia/tests/unit.cjs <final.html>                     # 19 fast checks
-node sophia/tests/functional.cjs <final.html> [outDir]      # 49 checks, exit 1 on any FAIL
+node sophia/tests/unit.cjs <final.html>                     # 21 fast checks (20 without a company profile)
+node sophia/tests/functional.cjs <final.html> [outDir]      # 50 checks (49 without a company profile), exit 1 on any FAIL
 node sophia/tools/snapshot.cjs <built.html> <out.json>      # when moving code: snapshot before/after,
 node sophia/tools/snapshot.cjs --diff before.json after.json  # must print IDENTICAL
 

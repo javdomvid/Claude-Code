@@ -795,7 +795,7 @@
     }
     trustedStyles = [
       ...document.querySelectorAll(
-        'style[data-sophia="fonts"],style[data-sophia="paper"]',
+        'style[data-sophia="fonts"],style[data-sophia="paper"],style[data-sophia="brand"]',
       ),
     ]
       .map((n) => n.textContent)

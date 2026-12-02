@@ -1,0 +1,8 @@
+{
+  "id": "neutral",
+  "name": "Company",
+  "logo": "logo.png",
+  "logoAlt": "Company logo",
+  "template": { "id": "SOPHIA-standard", "version": "1.0", "source": "SOPHIA standard SOP and Quick Card template" },
+  "palette": []
+}

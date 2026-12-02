@@ -1,6 +1,6 @@
 {
   "schema": "sophia.proposal/1",
-  "proposalId": "OTHER-DOC-2026-11-27-a",
+  "proposalId": "OTHER-DOC-2026-12-02-a",
   "documentId": "OTHER-DOC",
   "baseDocumentVersion": "1",
   "author": "SOPHIA agent (Copilot)",
@@ -9,7 +9,7 @@
     {
       "op": "deleteBlock",
       "targetBlockId": "b-reviewpa01",
-      "expectedText": "Report errors in this instruction to the document owner."
+      "expectedText": "Report errors in this declaration to the document owner."
     }
   ]
 }

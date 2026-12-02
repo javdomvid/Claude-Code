@@ -1,1 +1,4 @@
 node_modules/
+
+# company profiles that must not be published (real companies): build with --brand <folder>
+sophia/brands/local/

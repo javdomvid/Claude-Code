@@ -1,7 +1,16 @@
 #!/usr/bin/env python3
-"""SOPHIA build — assembles a single-file editor from sophia/src + a document.
+"""SOPHIA build — assembles a single-file editor from sophia/src + a document (+ a company profile).
 
-    python3 sophia/build.py <input.html> <output.html>
+    python3 sophia/build.py <input.html> <output.html> [--brand <brand-folder | sophia-file.html>]
+                                                       [--pids-from <sophia-file.html>]
+
+    --brand      the COMPANY PROFILE to apply (logo, company name, template origin, company
+                 colours, optional page adjustments): a folder sophia/brands/<id>/ (brand.json +
+                 logo + optional paper.css), or any SOPHIA file, whose profile — or, for older
+                 files, whose corporate logo — is taken. Without --brand the input keeps its own
+                 profile; documents that expect one and have none get sophia/brands/neutral.
+    --pids-from  copy the PID registry (who may edit) from another SOPHIA file. Keys are copied,
+                 never printed.
 
 <input.html> is any SOPHIA document (V74, V75, V76 or V77, SOP or Quick Card). Only its
 CONTENT is taken: the document zone (#document), the record (#record) and the local PID
@@ -25,7 +34,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
 SRC = ROOT / "src"
-ENGINE = "V80"
+ENGINE = "V81"
 
 
 def fail(msg):
@@ -56,8 +65,12 @@ class ZoneFinder(html.parser.HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
-        if tag == "script" and a.get("id") in ("record", "sophia-pid-registry"):
+        if tag == "script" and a.get("id") in ("record", "sophia-pid-registry", "sophia-brand"):
             self.capture = a["id"]
+            self.scripts[self.capture] = ""
+            return
+        if tag == "style" and a.get("data-sophia") == "brand":
+            self.capture = "brand-css"
             self.scripts[self.capture] = ""
             return
         if self.inner_end is not None:
@@ -76,7 +89,7 @@ class ZoneFinder(html.parser.HTMLParser):
             self.scripts[self.capture] += data
 
     def handle_endtag(self, tag):
-        if tag == "script":
+        if tag in ("script", "style"):
             self.capture = None
         if self.tag is None or self.inner_end is not None:
             return
@@ -108,7 +121,50 @@ def extract(text):
             except json.JSONDecodeError:
                 print("build.py: warning — localPIDKeys could not be read; the registry is empty", file=sys.stderr)
     profile = "quick-card" if 'class="qc-hero"' in zone or "class='qc-hero'" in zone else "sop"
-    return zone, record, keys, profile
+    brand = json.loads(finder.scripts["sophia-brand"]) if finder.scripts.get("sophia-brand", "").strip() else None
+    return zone, record, keys, profile, brand, finder.scripts.get("brand-css", "")
+
+
+# ---------- company profile (brand pack) ----------
+LOGO_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
+LOGO_TAG = re.compile(r'<img\b[^>]*\bclass="[^"]*\bcorporate-logo\b[^"]*"[^>]*>')
+
+
+def load_brand(spec):
+    """Company profile from a brand folder (brand.json + logo + optional paper.css) or from a SOPHIA file."""
+    p = pathlib.Path(spec)
+    if p.is_dir():
+        meta = json.loads((p / "brand.json").read_text(encoding="utf-8"))
+        logo_file = p / meta.get("logo", "logo.png")
+        if logo_file.suffix.lower() not in LOGO_TYPES:
+            fail(f"{logo_file}: the logo must be PNG, JPEG or WebP (SVG is not accepted by the sanitizer)")
+        logo = f"data:{LOGO_TYPES[logo_file.suffix.lower()]};base64," + base64.b64encode(logo_file.read_bytes()).decode("ascii")
+        css = (p / "paper.css").read_text(encoding="utf-8") if (p / "paper.css").exists() else ""
+        if "</style" in css.lower():
+            fail(f"{p}/paper.css contains '</style'")
+        return {"schema": "sophia.brand/1", "id": meta["id"], "name": meta["name"], "logo": logo,
+                "logoAlt": meta.get("logoAlt", meta["name"]), "template": meta.get("template"),
+                "palette": meta.get("palette", [])}, css
+    zone, record, _keys, _profile, brand, css = extract(p.read_text(encoding="utf-8"))
+    if brand:
+        return brand, css
+    tag = LOGO_TAG.search(zone)
+    if not tag:
+        fail(f"{spec}: no company profile and no corporate logo found")
+    attr = lambda name: (re.search(name + r'="([^"]*)"', tag.group(0)) or [None, ""])[1]
+    logo = attr("src") if attr("src").startswith("data:image/") else (record.get("assets") or {}).get(attr("data-asset"), "")
+    if not re.match(r"^data:image/(png|jpe?g|webp);base64,", logo):
+        fail(f"{spec}: the corporate logo is not an embedded PNG/JPEG/WebP image")
+    name = html.unescape(attr("alt")) or "Company"
+    tp = record.get("templateProfile") or {}
+    template = {"id": tp.get("id"), "version": tp.get("version"), "source": tp.get("logoSource") or tp.get("source")} if tp else None
+    return {"schema": "sophia.brand/1", "id": re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "company",
+            "name": name, "logo": logo, "logoAlt": name, "template": template, "palette": []}, ""
+
+
+def use_brand_logo(zone, alt):
+    """The corporate logo of the document takes its picture from the company profile."""
+    return LOGO_TAG.sub(lambda m: f'<img alt="{html.escape(alt, quote=True)}" class="corporate-logo" data-brand="logo">', zone)
 
 
 def script_json(value):
@@ -144,10 +200,18 @@ def lint():
         fail("architecture check failed (see ERROR lines above). Fix them, or read sophia/ARCHITECTURE.md.")
 
 
-def build(input_path, output_path):
+def build(input_path, output_path, brand_spec=None, pids_from=None):
     lint()
     text = pathlib.Path(input_path).read_text(encoding="utf-8")
-    zone, record, keys, profile = extract(text)
+    zone, record, keys, profile, brand, brand_css = extract(text)
+    if brand_spec:
+        brand, brand_css = load_brand(brand_spec)
+        zone = use_brand_logo(zone, brand.get("logoAlt") or brand["name"])
+    elif not brand and 'data-brand="logo"' in zone:
+        brand, brand_css = load_brand(ROOT / "brands" / "neutral")
+        print("build.py: no company profile given — using sophia/brands/neutral", file=sys.stderr)
+    if pids_from:
+        keys = extract(pathlib.Path(pids_from).read_text(encoding="utf-8"))[2]
     short = "qc" if profile == "quick-card" else "sop"
     read = lambda p: (SRC / p).read_text(encoding="utf-8")
     # Style order (cascade): fonts · tokens · paper · one "ui:NN-name" block per module stylesheet
@@ -157,6 +221,8 @@ def build(input_path, output_path):
         ("tokens", read("styles/tokens.css")),
         ("paper", read(f"styles/paper.{short}.css") + "\n" + read("styles/paper.common.css")),
     ]
+    if brand_css.strip():
+        styles.append(("brand", brand_css))  # the company's adjustments to the page look
     styles += [("ui:" + f.stem, f.read_text(encoding="utf-8")) for f in sorted((SRC / "styles" / "ui").glob("*.css"))]
     styles.append(("print", read("styles/print.css")))
     for name, css in styles:
@@ -183,6 +249,8 @@ def build(input_path, output_path):
               "<!-- ===== END DOCUMENT ZONE ===== -->",
               f'<script type="application/json" id="record">{script_json(record)}</script>',
               f'<script type="application/json" id="sophia-pid-registry">{script_json(keys)}</script>']
+    if brand:
+        parts.append(f'<script type="application/json" id="sophia-brand">{script_json(brand)}</script>')
     for kind, ident, path in docs:
         parts.append(f'<script type="text/plain" data-sophia-doc="{kind}" id="{ident}">{safe_inline(path, read(path))}</script>')
     for m in modules:
@@ -190,10 +258,16 @@ def build(input_path, output_path):
     parts += ["</body>", "</html>", ""]
     pathlib.Path(output_path).write_text("\n".join(parts), encoding="utf-8")
     print(f"{output_path}: {profile}, record {record.get('id')}, V{record.get('documentVersion', '1')}, "
+          f"company {brand['name'] if brand else '(logo inside the document)'}, "
           f"{len(modules)} modules, {pathlib.Path(output_path).stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        fail(__doc__)
-    build(sys.argv[1], sys.argv[2])
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("input")
+    ap.add_argument("output")
+    ap.add_argument("--brand", help="company profile: sophia/brands/<id> folder or a SOPHIA file")
+    ap.add_argument("--pids-from", help="copy the PID registry from this SOPHIA file")
+    args = ap.parse_args()
+    build(args.input, args.output, args.brand, args.pids_from)

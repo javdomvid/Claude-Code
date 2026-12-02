@@ -1,7 +1,7 @@
 {
   "schema": "sophia.proposal/1",
-  "proposalId": "SAMPLE-SOP-2026-11-27-f",
-  "documentId": "SAMPLE-SOP",
+  "proposalId": "SOP-SYS-001-2026-12-02-g",
+  "documentId": "SOP-SYS-001",
   "baseDocumentVersion": "1",
   "author": "SOPHIA agent (Copilot)",
   "intent": "Two mistakes: invented block ID and a field the editor writes itself",

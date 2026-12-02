@@ -1,22 +1,22 @@
 {
   "schema": "sophia.proposal/1",
-  "proposalId": "SAMPLE-SOP-2026-11-27-d",
-  "documentId": "SAMPLE-SOP",
+  "proposalId": "SOP-SYS-001-2026-12-02-d",
+  "documentId": "SOP-SYS-001",
   "baseDocumentVersion": "1",
   "author": "SOPHIA agent (Copilot)",
-  "intent": "Owner given by the person; this instruction was V3 in the quality system",
+  "intent": "Owner given by the person; this declaration was V3 in the quality system",
   "operations": [
     {
       "op": "updateMeta",
       "field": "Document Owner",
       "expectedValue": "TO BE CONFIRMED",
-      "value": "Laboratory Operations Lead",
+      "value": "Quality Manager",
       "reason": "Given by the person"
     },
     {
       "op": "setBaseVersion",
       "value": "3",
-      "reason": "The person said this instruction is V3 in the quality system"
+      "reason": "The person said this declaration is V3 in the quality system"
     }
   ]
 }

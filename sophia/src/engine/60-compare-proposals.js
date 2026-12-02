@@ -8,7 +8,8 @@
  * OWNS     SOPHIA.compare, SOPHIA.proposals (style: styles/ui/60-compare-proposals.css).
  * EXPORTS  SOPHIA.compare {open}, SOPHIA.proposals {open, validate(proposal), check, documentMap,
  *          exportMap}
- * USES     SOPHIA.{ids, meta, sanitize, versions, persist, recordDirty, lastProposal}, historyCompare,
+ * USES     SOPHIA.{ids, meta, sanitize, versions, persist, recordDirty, lastProposal, brand},
+ *          historyCompare,
  *          EditorSession, EditorTransactions, cleanContent, data, modal, toast
  * RULES    - Proposal schema: sophia.proposal/1 (see the agent brief §6). expectedText /
  *            expectedValue must match; html passes SOPHIA.sanitize.blocks.
@@ -65,6 +66,7 @@ SOPHIA.proposals = (() => {
     return {
       schema: 'sophia.document-map/1', documentId: data.id, profile: SOPHIA.profile, documentVersion: data.documentVersion,
       status: data.status, exportedAt: new Date().toISOString(),
+      company: SOPHIA.brand ? { id: SOPHIA.brand.id, name: SOPHIA.brand.name, template: SOPHIA.brand.template || null } : null,
       meta: Object.fromEntries([...area.querySelectorAll('.identity .label')].map((l) => [l.textContent.trim(), (l.nextElementSibling?.textContent || '').trim()])),
       blocks: SOPHIA.ids.blocks().filter((n) => !n.closest('table') || /^(TABLE)$/.test(n.tagName) || /^(TD|TH)$/.test(n.tagName)).map((n) => ({
         id: n.dataset.blockId, tag: n.tagName.toLowerCase(), num: n.getAttribute('data-num') || undefined,

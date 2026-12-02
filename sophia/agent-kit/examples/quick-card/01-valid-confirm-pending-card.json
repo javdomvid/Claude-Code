@@ -1,17 +1,17 @@
 {
   "schema": "sophia.proposal/1",
-  "proposalId": "SAMPLE-QC-2026-11-27-a",
-  "documentId": "SAMPLE-QC",
+  "proposalId": "QC-SYS-001-2026-12-02-a",
+  "documentId": "QC-SYS-001",
   "baseDocumentVersion": "1",
   "author": "SOPHIA agent (Copilot)",
-  "intent": "Confirm the frozen items rule",
+  "intent": "Write the AI use rule, still to be confirmed",
   "operations": [
     {
       "op": "replaceBlock",
       "targetBlockId": "b-qccardtx04",
-      "expectedText": "Friday ordering rule to be confirmed.",
-      "html": "<p>Order frozen items from Monday to Thursday only. <span class=\"tbc\">TO BE CONFIRMED</span></p>",
-      "reason": "Rule received from Purchasing, waiting for written confirmation"
+      "expectedText": "Which sources may be shared with the AI assistant is to be confirmed.",
+      "html": "<p>Share only approved, non-confidential sources with the AI assistant. <span class=\"tbc\">TO BE CONFIRMED</span></p>",
+      "reason": "Rule proposed by Quality, waiting for written confirmation"
     }
   ]
 }

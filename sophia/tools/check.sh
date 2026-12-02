@@ -39,6 +39,11 @@ for doc in sop quick-card; do
   fi
 done
 
+step "company profile · same reference SOP rebuilt for another (fictional) company"
+python3 sophia/build.py sophia/samples/sample-sop.html "$OUT/sample-sop-example-raw.html" --brand sophia/brands/example | sed -n '$p'
+node sophia/tools/finalize.cjs "$OUT/sample-sop-example-raw.html" "$OUT/sample-sop-example.html" | sed -n 1p
+node sophia/tests/unit.cjs "$OUT/sample-sop-example.html" | sed -n "\$p" || fail=1
+
 if [ "$QUICK" != "--quick" ]; then
   step "performance · fictional long document (~40 A4 pages)"
   python3 sophia/samples/make_long.py "$OUT/long-src.html" --repeat 40 | sed -n 1p

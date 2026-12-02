@@ -15,11 +15,12 @@ its own **module card** that says what it owns, offers and uses.
 One HTML file that is both the document and its editor. It works offline from `file://`.
 
 ```
-<head>   style "fonts" · "tokens" · "paper" · one "ui:NN-name" per module stylesheet · "print" (LAST)
+<head>   style "fonts" · "tokens" · "paper" · "brand" (optional) · one "ui:NN-name" per module stylesheet · "print" (LAST)
 <body>   main#document  ← the document zone (the only part a document agent edits)
          #record        ← JSON: revisions, events, comments, images (assets), versions
          #sophia-pid-registry
-         script[data-sophia-doc]    ← agent brief, UI contract, changelog (firmware)
+         #sophia-brand  ← the COMPANY PROFILE: name, logo, template origin, colours (§1b)
+         script[data-sophia-doc]    ← agent brief, UI contract, changelog, proposal schema (firmware)
          script[data-sophia-module] ← the engine: src/engine/NN-name.js, in name order
 ```
 
@@ -27,6 +28,20 @@ One HTML file that is both the document and its editor. It works offline from `f
 - **Saved** by the editor itself (`50-persist`): it rebuilds the file from the pristine parts
   (a quine). Whatever is in a module is copied into every saved file. The live page (with its
   interface) is never written to disk.
+
+### 1b. Three things kept apart: engine · company · content
+
+| Part | Where | Changes when… |
+|---|---|---|
+| **Engine** (editor, page style, firmware) | `sophia/src` | SOPHIA improves — company-neutral, never names a company |
+| **Company profile** (logo, name, template origin, colours, page adjustments) | `sophia/brands/<id>` → `#sophia-brand` + `style[data-sophia="brand"]` | the file is built for another company (`build.py --brand`) |
+| **Content** (the SOP or Quick Card text) | the document zone | a person edits it, or applies an agent proposal |
+
+**Develop and test with the company-neutral reference documents** in `sophia/samples`:
+SOP-SYS-001 "New SOP system declaration" and QC-SYS-001 "New SOP system at a glance". They use
+the template of the reference company and invented text about the SOP system itself. To work for
+a company, rebuild them (or any document) with its profile — see `brands/README.md`. Real company
+documents and profiles never go to the repository (`sophia/brands/local/` is ignored by git).
 
 ## 2. Layers
 
@@ -118,7 +133,8 @@ Start-up: `99-boot` — migrate older files, numbering, header, view → `SOPHIA
 | agent proposals (kit, examples, validator) | `sophia/agent-kit`, `tools/validate-proposal.cjs`, `60-compare-proposals` |
 | writing checks | `37-writing` |
 | cross-references | `59-xref` (+ `paper.common.css` for the look) |
-| test documents | `sophia/samples` (fictional; `make_samples.py`, `make_long.py`) |
+| test and reference documents | `sophia/samples` (company-neutral "New SOP system declaration"; `make_samples.py`, `make_long.py`) |
+| company profiles (logo, name, template, colours) | `sophia/brands` (`neutral`, `example`; real ones in `local/`, ignored) + `SOPHIA.brand` in `00-core` |
 | interface languages | `08-i18n` (engine) + `09-lang-xx` (one dictionary per language) |
 | the styles a profile offers | `SOPHIA.blocks.STYLES` in `58-blocks` |
 
@@ -194,6 +210,14 @@ listeners list it in `LISTENS`. Add it to the table in §3.
 `styles/paper.*.css` only, and the matching entry in `SOPHIA.blocks.STYLES` (58) if the
 gallery offers it. Update `src/docs/agent-brief.md` §3 if the markup changes.
 
+### Adapt SOPHIA to a new company
+1. Make its profile in `sophia/brands/local/<id>/` (brand.json + logo 8:1 + optional paper.css),
+   or take it from one of its SOPHIA files with `--brand <file.html>` (`brands/README.md`).
+2. Build the reference documents (or its own documents) with `--brand` and, to keep its people,
+   `--pids-from <one of its files>`; finalize; give the files to the company.
+3. Nothing changes in `sophia/src`. If the company's template needs a different page look, put it
+   in the profile's `paper.css`; only a new kind of block or field is an engine change.
+
 ### Move or split code
 Keep behaviour identical: snapshot before, move, snapshot after, `--diff` must say
 IDENTICAL; then the functional test.
@@ -207,7 +231,9 @@ IDENTICAL; then the functional test.
 - use the network, CDNs, `eval`, external fonts or images (lint E6);
 - write the closing-script sequence or an HTML comment opener inside a module (write `'\x3c/script>'`);
 - put anything after `style[data-sophia="print"]`;
-- print, log or copy PID keys.
+- print, log or copy PID keys;
+- put a company name, logo, colour or document into `sophia/src`, the samples or the repository
+  (company things live in a profile; real profiles in `sophia/brands/local/`).
 
 ## 8. Old names you will meet
 

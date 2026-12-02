@@ -22,7 +22,7 @@
  *          - The base version (setBaseVersion) works only before the first publish.
  *          - Write '\x3c/script>' for a closing script tag inside code.
  * NOTE     head = charset + viewport + title + every <style data-sophia>; body = document
- *          zone + #record + #sophia-pid-registry + script[data-sophia-doc] +
+ *          zone + #record + #sophia-pid-registry + #sophia-brand + script[data-sophia-doc] +
  *          script[data-sophia-module]. Runtime UI is never written to disk.
  * TESTS    tests/functional.cjs (save draft → receipt → reopen, publish, Big Validation)
  * ========================================================================== */
@@ -71,6 +71,8 @@ SOPHIA.persist = (() => {
   }
   function zoneMarkup(root, uris) {
     root.querySelectorAll('img').forEach((img) => {
+      /* the company logo is not stored with the document: it comes from #sophia-brand */
+      if (img.hasAttribute('data-brand')) { img.removeAttribute('src'); img.removeAttribute('data-asset'); return; }
       const src = img.getAttribute('src') || '';
       if (/^data:image\//.test(src)) {
         img.setAttribute('data-asset', SOPHIA.assets.keyFor(src));
@@ -116,6 +118,7 @@ SOPHIA.persist = (() => {
     const docs = pristine('script[data-sophia-doc]').map((s) => '\x3cscript type="text/plain" data-sophia-doc="' + s.dataset.sophiaDoc + '" id="' + s.id + '">' + s.textContent + '\x3c/script>').join('\n');
     const modules = pristine('script[data-sophia-module]').map((s) => '\x3cscript data-sophia-module="' + s.dataset.sophiaModule + '">' + s.textContent + '\x3c/script>').join('\n');
     const registry = document.getElementById('sophia-pid-registry')?.textContent || '{}';
+    const brand = document.getElementById('sophia-brand')?.textContent;
     return (
       '<!doctype html>\n<html lang="en" data-profile="' + SOPHIA.profile + '" data-sophia="' + SOPHIA.engine + '">\n<head>\n' +
       '<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
@@ -124,6 +127,7 @@ SOPHIA.persist = (() => {
       '\x3c!-- ===== SOPHIA DOCUMENT ZONE (see #sophia-agent-brief before editing) ===== -->\n' + zone + '\n\x3c!-- ===== END DOCUMENT ZONE ===== -->\n' +
       '\x3cscript type="application/json" id="record">' + U.scriptJSON(packed) + '\x3c/script>\n' +
       '\x3cscript type="application/json" id="sophia-pid-registry">' + registry + '\x3c/script>\n' +
+      (brand ? '\x3cscript type="application/json" id="sophia-brand">' + brand + '\x3c/script>\n' : '') +
       docs + '\n' + modules + '\n</body>\n</html>\n'
     );
   }

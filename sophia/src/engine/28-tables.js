@@ -5,7 +5,8 @@
  *          rows/columns, merge/split), preview, then commit in one transaction.
  * OWNS     TableStudio; dialog.table-studio-v26 (style: styles/ui/28-tables.css).
  * EXPORTS  TableStudio {open}
- * USES     EditorCommands, EditorSession, EditorTransactions, area, cleanContent, toast
+ * USES     EditorCommands, EditorSession, EditorTransactions, area, cleanContent, toast,
+ *          SOPHIA.brand (company colours for cell fill)
  * RULES    The document changes only on Apply (one undo step). Quick operations live in
  *          64-table-tools; this studio is for the rest.
  * TESTS    tools/snapshot.cjs studio-table
@@ -103,8 +104,8 @@ window.TableStudio = (() => {
         '</select></label><label>Padding (px) · blank keeps current<input data-padding type="number" min="0" max="32" step="1">' +
         '</label><label>Border<select data-border><option value="">Keep current</option><option value="0">None</option>' +
         '<option value="1">1 px</option><option value="2">2 px</option></select></label><label>Cell fill<select data-fill>' +
-        '<option value="">Keep current</option><option value="#ffffff">White</option><option value="#CBE7F5">Brand light blue</option>' +
-        '<option value="#EDF2AE">Brand highlight</option><option value="#eef3fc">Soft grey-blue</option></select>' +
+        '<option value="">Keep current</option><option value="#ffffff">White</option><option value="#CBE7F5">Light blue</option>' +
+        '<option value="#EDF2AE">Light yellow</option><option value="#eef3fc">Soft grey-blue</option></select>' +
         '</label></div><button type="button" data-stage-cells>Stage cell formatting</button><h3>Rows & columns</h3>' +
         '<div class="ts26-fields"><label>Row<select data-row></select></label><label>Cell / column<select data-column>' +
         '</select></label></div><div class="ts26-actions"><button type="button" data-op="rowBefore">Row above</button>' +
@@ -119,6 +120,9 @@ window.TableStudio = (() => {
         '</div><div><button type="button" data-reset>Reset table draft</button><button type="button" data-apply>Apply table changes</button>' +
         '</div></footer>';
     const q = (x) => d.querySelector("[data-" + x + "]");
+    /* company colours from the company profile (#sophia-brand palette) join the neutral fills */
+    for (const c of SOPHIA.brand?.palette || [])
+      if (c && /^#[0-9a-f]{3,8}$/i.test(c.color) && !q("fill").querySelector('option[value="' + c.color + '"]')) q("fill").append(new Option(String(c.name || c.color), c.color));
     available.forEach((t, i) => {
       const o = make("option", "Table " + (i + 1) + " · " + t.textContent.trim().slice(0, 75));
       o.value = String(i);

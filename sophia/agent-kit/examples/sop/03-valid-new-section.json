@@ -1,16 +1,16 @@
 {
   "schema": "sophia.proposal/1",
-  "proposalId": "SAMPLE-SOP-2026-11-27-c",
-  "documentId": "SAMPLE-SOP",
+  "proposalId": "SOP-SYS-001-2026-12-02-c",
+  "documentId": "SOP-SYS-001",
   "baseDocumentVersion": "1",
   "author": "SOPHIA agent (Copilot)",
-  "intent": "Add the missing receiving step",
+  "intent": "Add the missing printing procedure",
   "operations": [
     {
       "op": "insertAfter",
-      "targetBlockId": "b-delivertb1",
-      "html": "<h3>Receive the delivery</h3><ol><li>Check the delivery note against your order.</li><li>Report missing items in <b>My orders</b> within <span class=\"tbc\">TO BE CONFIRMED</span> working days.</li></ol>",
-      "reason": "The procedure ended before the delivery was checked"
+      "targetBlockId": "b-savetable1",
+      "html": "<h3>Print a controlled copy</h3><ol><li>Select <b>Print</b> to open Print Studio.</li><li>Check that the footer shows the document ID, version and status.</li><li>Select <b>Print / Save PDF</b>. Keep printed copies for <span class=\"tbc\">TO BE CONFIRMED</span> days.</li></ol>",
+      "reason": "The procedures did not say how to print"
     }
   ]
 }

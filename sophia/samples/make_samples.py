@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""Writes the two FICTIONAL sample documents used by the tests, the CI and the agent kit.
+"""Writes the company-neutral REFERENCE documents used for development, tests, the CI and the
+agent kit, plus the pictures of the fictional company profiles.
 
-    python3 sophia/samples/make_samples.py        (needs Pillow only to redraw the images)
+    python3 sophia/samples/make_samples.py        (needs Pillow only to redraw the pictures)
 
-Everything here is invented: company "Example Labs", portal "SupplyDesk", PID "DEMO".
-The demo key below is NOT a secret: it only lets the automated tests enter edit mode in
-these sample files. Real SOPHIA documents (corporate content, logos, real PID keys) are
-never stored in the repository.
+Outputs (all committed, so the tests run without Pillow):
+    sophia/samples/sample-sop.html          SOP "New SOP system declaration" (SOP-SYS-001)
+    sophia/samples/sample-quick-card.html   Quick Card "New SOP system at a glance" (QC-SYS-001)
+    sophia/brands/neutral/logo.png          placeholder "company logo" (default company profile)
+    sophia/brands/example/logo.png          fictional company "Example Labs" (rebranding test)
 
-Outputs (committed, so tests run without Pillow):
-    sophia/samples/sample-sop.html          SOP profile, ~2 A4 pages
-    sophia/samples/sample-quick-card.html   Quick Card profile
-They are SOPHIA *input* documents: build them with
-    python3 sophia/build.py sophia/samples/sample-sop.html out.html
-Block IDs are fixed (readable) so the example proposals in sophia/agent-kit can target them.
+The text is invented and describes the SOP system itself, so the documents can be shown to
+any company. No company is named in the content: the logo comes from the COMPANY PROFILE
+(<img class="corporate-logo" data-brand="logo">, filled from #sophia-brand at build time).
+Build them like any document, with the profile you want:
+    python3 sophia/build.py sophia/samples/sample-sop.html out.html [--brand sophia/brands/<id>]
+The demo PID "DEMO" and its key are NOT secrets: they only let the automated tests edit.
+Block IDs are fixed and readable so the example proposals in sophia/agent-kit can target them.
 """
 import base64
 import io
@@ -21,71 +24,100 @@ import json
 import pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
+BRANDS = HERE.parent / "brands"
 DEMO_REGISTRY = {"DEMO": "demo-key-for-tests-only"}  # fictional, not a secret
-DATE = "2026-11-27"
+DATE = "2026-12-02"
+ENGINE = "V81"
 
 
-def png(draw_fn, size):
-    """Draw a small PNG with Pillow and return a data URI; falls back to the committed file."""
-    from PIL import Image, ImageDraw, ImageFont  # noqa: WPS433 (optional dependency)
+# ---------- pictures (Pillow) ----------
+def png_bytes(draw_fn, size):
+    from PIL import Image, ImageDraw, ImageFont  # optional dependency
     img = Image.new("RGB", size, "white")
-    d = ImageDraw.Draw(img)
-    draw_fn(d, ImageFont)
+    draw_fn(ImageDraw.Draw(img), ImageFont)
     buf = io.BytesIO()
     img.save(buf, "PNG", optimize=True)
-    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+    return buf.getvalue()
 
 
-def logo(d, F):
-    d.ellipse((8, 14, 60, 66), fill="#0f6b74")
-    d.ellipse((22, 28, 46, 52), fill="white")
-    d.text((74, 22), "EXAMPLE LABS", fill="#16324a", font=F.load_default(size=30))
+# Company logos fill the template's logo area: 72 mm × 9 mm, so about 8:1 (here 720 × 90 px).
+def neutral_logo(d, F):
+    d.rounded_rectangle((300, 6, 716, 84), radius=16, outline="#9aa8b8", width=3, fill="#f3f6f9")
+    d.ellipse((322, 22, 368, 68), outline="#6f8296", width=5)
+    d.text((388, 26), "COMPANY LOGO", fill="#4a5a6e", font=F.load_default(size=38))
 
 
-def screenshot(d, F):
-    d.rectangle((0, 0, 639, 359), outline="#9fb3c8", width=2)
-    d.rectangle((0, 0, 639, 44), fill="#16324a")
-    d.text((16, 12), "SupplyDesk · New order", fill="white", font=F.load_default(size=18))
-    for i, label in enumerate(["Catalogue item", "Quantity", "Cost centre", "Delivery"]):
-        y = 70 + i * 62
-        d.text((24, y), label, fill="#33405a", font=F.load_default(size=16))
-        d.rectangle((200, y - 6, 600, y + 26), outline="#9fb3c8", width=2)
-    d.rounded_rectangle((440, 312, 600, 346), radius=8, fill="#0f6b74")
-    d.text((470, 318), "Submit order", fill="white", font=F.load_default(size=16))
+def example_logo(d, F):
+    d.ellipse((330, 12, 396, 78), fill="#0f6b74")
+    d.ellipse((347, 29, 379, 61), fill="white")
+    d.text((410, 22), "EXAMPLE LABS", fill="#16324a", font=F.load_default(size=38))
+
+
+def lifecycle(d, F):
+    font, small = F.load_default(size=20), F.load_default(size=15)
+    boxes = [("Draft", "#fff4d8", "#b8860b"), ("Published", "#e3f4ec", "#2e7d5b"), ("Big Validation", "#ece6f8", "#6a4fb3")]
+    for i, (label, fill, line) in enumerate(boxes):
+        x = 20 + i * 215
+        d.rounded_rectangle((x, 70, x + 180, 150), radius=16, fill=fill, outline=line, width=3)
+        d.text((x + 18, 98), label, fill="#1d2b44", font=font)
+    for x, label in ((200, "+0.01"), (415, "next major")):
+        d.line((x + 4, 110, x + 32, 110), fill="#33405a", width=4)
+        d.polygon([(x + 32, 102), (x + 32, 118), (x + 40, 110)], fill="#33405a")
+        d.text((x - 6, 160), label, fill="#33405a", font=small)
+    d.text((20, 20), "Document life cycle", fill="#1d2b44", font=font)
+    d.text((20, 210), "Save draft keeps the number · Publish & save adds 0.01 · Big Validation opens the next major (.00)", fill="#4a5a73", font=small)
+
+
+def data_uri(png):
+    return "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+
+
+# ---------- documents ----------
+LOGO = '<div class="brand"><img alt="Company logo" class="corporate-logo" data-brand="logo"></div>'
+
+
+def identity(rows):
+    version_attr = ' data-version-cell="true"'
+    cells = "".join(
+        '<tr><td class="label">' + a + '</td><td class="value">' + b + '</td><td class="label">' + c + '</td>'
+        '<td class="value"' + (version_attr if c == "Document Version" else "") + '>' + d + '</td></tr>'
+        for a, b, c, d in rows)
+    return f'<table class="identity"><tbody>{cells}</tbody></table>'
 
 
 def sop_zone():
     rows = [
         '<section class="sheet">',
-        '  <div class="brand"><img alt="Example Labs" class="corporate-logo" data-asset="samplelogo01"></div>',
-        '  <div class="doc-classification">Classification: Internal · fictional sample</div>',
-        '  <table class="identity"><tbody>'
-        '<tr><td class="label">Level</td><td class="value">Team</td><td class="label">Organization</td><td class="value">Example Labs · Operations</td></tr>'
-        '<tr><td class="label">Document Identity</td><td class="value">Working Instructions</td><td class="label">Document Owner</td><td class="value">TO BE CONFIRMED</td></tr>'
-        '<tr><td class="label">Title</td><td class="value">Order laboratory consumables in SupplyDesk</td><td class="label">Document Version</td><td class="value" data-version-cell="true">V1</td></tr>'
-        '</tbody></table>',
+        '  ' + LOGO,
+        '  <div class="doc-classification">Classification: Internal</div>',
+        '  ' + identity([("Level", "Global", "Organization", "Quality &amp; Operations"),
+                         ("Document Identity", "Working Instructions", "Document Owner", "TO BE CONFIRMED"),
+                         ("Title", "New SOP system declaration", "Document Version", "V1")]),
         '  <div class="pagecontent">',
-        '    <aside class="warning" data-block-id="b-draftnote1"><b>SAMPLE DOCUMENT — FICTIONAL CONTENT</b><br>Used by the SOPHIA tests and the agent kit. Example Labs and SupplyDesk do not exist.</aside>',
+        '    <aside class="warning" data-block-id="b-draftnote1"><b>DRAFT — FOR REVIEW, NOT APPROVED</b><br>Reference document of the SOP system. Company-neutral: adapt the roles, names and approval route to the organization.</aside>',
         '    <h2 data-block-id="b-scopehead1">SCOPE</h2>',
-        '    <p data-block-id="b-scopetext1">Describe how a laboratory technician orders consumables in SupplyDesk, follows the approval and receives the delivery at the correct location.</p>',
+        '    <p data-block-id="b-scopetext1">Declare how standard operating procedures (SOPs) and quick cards are written, reviewed, versioned, published and printed with the SOPHIA document system, and who is responsible for each step.</p>',
         '    <h2 data-block-id="b-generalhd1">GENERAL CONSIDERATIONS</h2>',
-        '    <p data-block-id="b-generalpa1">Orders above the monthly budget of the cost centre need the approval of the laboratory manager. The <b>Catalogue</b> tab only shows items from contracted suppliers.</p>',
-        '    <ul><li data-block-id="b-generalli1">Use the catalogue item number, not the supplier reference.</li><li data-block-id="b-generalli2">Hazardous items are delivered only to the chemical store.</li><li data-block-id="b-generalli3">The approval limit per order is TO BE CONFIRMED.</li></ul>',
+        '    <p data-block-id="b-generalpa1">Each SOP is one self-contained HTML file: the document, its editor and its revision history travel together. It opens in Edge or Chrome without installation or network.</p>',
+        '    <ul><li data-block-id="b-generalli1">Editing requires a declared PID (personal identifier). The PID records authorship; it is not an electronic signature.</li><li data-block-id="b-generalli2">A printed copy shows the document ID, version, status and print date and is uncontrolled once printed.</li><li data-block-id="b-generalli3">Information that is not yet confirmed is marked TO BE CONFIRMED and is resolved before publishing.</li></ul>',
         '    <h2 data-block-id="b-procedure1">PROCEDURES</h2>',
-        '    <h3 data-block-id="b-accesshd01">Sign in to SupplyDesk</h3>',
-        '    <ol><li data-block-id="b-accessst01">Open SupplyDesk from the intranet start page.</li><li data-block-id="b-accessst02">Sign in with your company account.</li><li data-block-id="b-accessst03">Check that your cost centre is shown at the top right.</li></ol>',
-        '    <h3 data-block-id="b-orderhd001">Create the order</h3>',
-        '    <p data-block-id="b-orderpa001">Select <b>New order</b>, search the item by its catalogue number and enter the quantity in <b>Quantity</b>.</p>',
-        '    <figure data-block-id="b-orderfig01"><img alt="SupplyDesk new order form with catalogue item, quantity, cost centre and delivery fields" data-asset="sampleshot01"><figcaption>New order form in SupplyDesk (illustration).</figcaption></figure>',
-        '    <aside class="warning" data-block-id="b-orderwarn1"><b>Confirmation required:</b> check whether frozen items can be ordered on Fridays.</aside>',
-        '    <h3 data-block-id="b-approvehd1">Send the order for approval</h3>',
-        '    <ol><li data-block-id="b-approvest1">Select <b>Submit order</b>.</li><li data-block-id="b-approvest2">Wait for the approval e-mail from the laboratory manager.</li><li data-block-id="b-approvest3">If the order is rejected, read the comment, correct the order and submit it again.</li></ol>',
-        '    <h3 data-block-id="b-deliverhd1">Choose the delivery option</h3>',
-        '    <table data-block-id="b-delivertb1"><tbody><tr><th>Option</th><th>When to use it</th></tr><tr><td>Laboratory</td><td>Standard consumables for daily work.</td></tr><tr><td>Chemical store</td><td>Hazardous or flammable items.</td></tr><tr><td>Cold room</td><td>Items that must stay below 8 °C.</td></tr></tbody></table>',
+        '    <h3 data-block-id="b-createhd01">Create a new SOP from the template</h3>',
+        '    <ol><li data-block-id="b-createst01">Open the blank template of your profile (SOP or Quick Card) in Edge or Chrome.</li><li data-block-id="b-createst02">Select <b>Edit mode</b> and enter your PID.</li><li data-block-id="b-createst03">Complete the identity table: <b>Title</b> and <b>Document Owner</b>.</li><li data-block-id="b-createst04">Select <b>Save draft</b> to keep the first draft.</li></ol>',
+        '    <h3 data-block-id="b-agenthd001">Write with the AI agent</h3>',
+        '    <p data-block-id="b-agentpa001">The agent never edits the file. It returns a proposal that a person reviews and applies; every applied proposal is recorded in the history.</p>',
+        '    <ol><li data-block-id="b-agentst001">Select <b>Commands</b> and then <b>Export document map</b>.</li><li data-block-id="b-agentst002">Give the document map and the source material to the agent.</li><li data-block-id="b-agentst003">Select <b>Apply agent proposal</b>, review each operation and apply the ones you keep.</li></ol>',
+        '    <figure data-block-id="b-flowfig001"><img alt="Document life cycle: Draft, then Published (+0.01), then Big Validation (next major)" data-asset="sampleflow01"><figcaption>Document life cycle in SOPHIA (illustration).</figcaption></figure>',
+        '    <aside class="warning" data-block-id="b-agentwarn1"><b>Confirmation required:</b> confirm which source material may be shared with the AI assistant.</aside>',
+        '    <h3 data-block-id="b-publishd01">Review and publish</h3>',
+        '    <ol><li data-block-id="b-publishs01">Select <b>Checks</b> and resolve the warnings.</li><li data-block-id="b-publishs02">Resolve every To Be Confirmed mark and every open comment.</li><li data-block-id="b-publishs03">Select <b>Publish &amp; save</b>, give the reason and confirm the download.</li></ol>',
+        '    <h3 data-block-id="b-savehd0001">Choose the right save action</h3>',
+        '    <table data-block-id="b-savetable1"><tbody><tr><th>Action</th><th>When to use it</th><th>Version</th></tr><tr><td>Save draft</td><td>Work in progress.</td><td>Unchanged</td></tr><tr><td>Publish &amp; save</td><td>Approved corrections and small changes.</td><td>+0.01</td></tr><tr><td>Big Validation</td><td>A substantive change that was validated.</td><td>Next major (.00)</td></tr></tbody></table>',
+        '    <h2 data-block-id="b-roleshd001">ROLES AND RESPONSIBILITIES</h2>',
+        '    <table data-block-id="b-rolestab01"><tbody><tr><th>Role</th><th>Responsibility</th></tr><tr><td>Author</td><td>Writes and updates the SOP and saves drafts.</td></tr><tr><td>Reviewer</td><td>Checks the content, comments and confirms open points.</td></tr><tr><td>Document owner</td><td>Publishes the SOP and keeps it current.</td></tr><tr><td>Quality</td><td>Runs the Big Validation of substantive changes.</td></tr></tbody></table>',
         '    <h2 data-block-id="b-reviewhd01">REVIEW POINTS AND SOURCE</h2>',
-        '    <ul><li data-block-id="b-reviewli01">Confirm the approval limit with Finance.</li><li data-block-id="b-reviewli02">Confirm the Friday rule for frozen items.</li></ul>',
-        '    <p data-block-id="b-reviewpa01">Report errors in this instruction to the document owner.</p>',
-        '    <p class="source-note" data-block-id="b-sourcenot1">Source: fictional SupplyDesk user guide, version 2.1 (sample).</p>',
+        '    <ul><li data-block-id="b-reviewli01">Confirm the approval route of the organization.</li><li data-block-id="b-reviewli02">Confirm the retention period of printed copies.</li></ul>',
+        '    <p data-block-id="b-reviewpa01">Report errors in this declaration to the document owner.</p>',
+        f'    <p class="source-note" data-block-id="b-sourcenot1">Source: SOPHIA reference documentation (agent brief and developer contract), engine {ENGINE}.</p>',
         '  </div>',
         '  <div class="pagefoot"><span class="page-number">1</span></div>',
         '</section>',
@@ -97,29 +129,27 @@ def qc_zone():
     rows = [
         '<section class="sheet">',
         '  <div class="qc-hero">',
-        '    <div class="brand"><img alt="Example Labs" class="corporate-logo" data-asset="samplelogo01"></div>',
-        '    <div class="eyebrow">EXAMPLE LABS · OPERATIONS · QUICK CARD</div>',
-        '    <h1 data-block-id="b-qctitle001">Order consumables<br>in SupplyDesk</h1>',
-        '    <p data-block-id="b-qcintro001">A one-page reference for laboratory technicians (fictional sample).</p>',
-        '    <div class="hero-tags"><span>ACCESS</span><span>ORDER</span><span>APPROVAL</span><span>DELIVERY</span></div>',
-        '    <table class="identity"><tbody>'
-        '<tr><td class="label">Level</td><td class="value">Team</td><td class="label">Organization</td><td class="value">Example Labs · Operations</td></tr>'
-        '<tr><td class="label">Document Identity</td><td class="value">Quick Card</td><td class="label">Document Owner</td><td class="value">TO BE CONFIRMED</td></tr>'
-        '<tr><td class="label">Title</td><td class="value">Order consumables in SupplyDesk</td><td class="label">Document Version</td><td class="value" data-version-cell="true">V1</td></tr>'
-        '</tbody></table>',
+        '    ' + LOGO,
+        '    <div class="eyebrow">SOP SYSTEM · QUICK CARD</div>',
+        '    <h1 data-block-id="b-qctitle001">New SOP system<br>at a glance</h1>',
+        '    <p data-block-id="b-qcintro001">One-page reference for authors and reviewers of SOPs.</p>',
+        '    <div class="hero-tags"><span>CREATE</span><span>WRITE</span><span>REVIEW</span><span>PUBLISH</span></div>',
+        '    ' + identity([("Level", "Global", "Organization", "Quality &amp; Operations"),
+                           ("Document Identity", "Quick Card", "Document Owner", "TO BE CONFIRMED"),
+                           ("Title", "New SOP system at a glance", "Document Version", "V1")]),
         '  </div>',
         '  <div class="pagecontent">',
-        '    <aside class="warning" data-block-id="b-qcdraft001"><b>SAMPLE · FICTIONAL CONTENT</b><br>Used by the SOPHIA tests and the agent kit.</aside>',
-        '    <h2 data-block-id="b-qcaccess01">ACCESS</h2>',
-        '    <div class="cards"><section><h3 data-block-id="b-qccard0001">Open SupplyDesk</h3><p data-block-id="b-qccardtx01">Use the link on the intranet start page and sign in with your company account.</p></section><section><h3 data-block-id="b-qccard0002">Check the cost centre</h3><p data-block-id="b-qccardtx02">It is shown at the top right. Ask your manager if it is wrong.</p></section></div>',
-        '    <table data-block-id="b-qcdecide01"><tbody><tr><th>Situation</th><th>Next action</th></tr><tr><td>Item not in the catalogue</td><td>Ask Purchasing for a new catalogue entry.</td></tr><tr><td>Budget exceeded</td><td>Submit anyway: the order goes to the laboratory manager.</td></tr></tbody></table>',
-        '    <h2 data-block-id="b-qcorder001">ORDER</h2>',
-        '    <p data-block-id="b-qcorderp01">Select <b>New order</b>, search by catalogue number and enter the <b>Quantity</b>.</p>',
-        '    <div class="cards"><section><h3 data-block-id="b-qccard0003">Required fields</h3><ul><li data-block-id="b-qcfield001">Catalogue item</li><li data-block-id="b-qcfield002">Quantity</li><li data-block-id="b-qcfield003">Cost centre</li><li data-block-id="b-qcfield004">Delivery</li></ul></section><section class="pending"><h3 data-block-id="b-qccard0004">Frozen items</h3><p data-block-id="b-qccardtx04">Friday ordering rule to be confirmed.</p></section></div>',
-        '    <h2 data-block-id="b-qcdeliver1">DELIVERY</h2>',
-        '    <table data-block-id="b-qcdelivtb1"><tbody><tr><th>Option</th><th>Use it for</th></tr><tr><td>Laboratory</td><td>Standard consumables.</td></tr><tr><td>Chemical store</td><td>Hazardous items.</td></tr><tr><td>Cold room</td><td>Items below 8 °C.</td></tr></tbody></table>',
+        '    <aside class="warning" data-block-id="b-qcdraft001"><b>DRAFT · FOR REVIEW</b><br>Company-neutral reference quick card of the SOP system.</aside>',
+        '    <h2 data-block-id="b-qccreate01">CREATE</h2>',
+        '    <div class="cards"><section><h3 data-block-id="b-qccard0001">Start from the template</h3><p data-block-id="b-qccardtx01">Open the blank SOP or Quick Card template and select <b>Edit mode</b>.</p></section><section><h3 data-block-id="b-qccard0002">Declare your PID</h3><p data-block-id="b-qccardtx02">Your PID records who wrote each revision. It is not a signature.</p></section></div>',
+        '    <table data-block-id="b-qcdecide01"><tbody><tr><th>Situation</th><th>Next action</th></tr><tr><td>Work in progress</td><td>Save draft: the version stays the same.</td></tr><tr><td>Approved small change</td><td>Publish &amp; save: the version adds 0.01.</td></tr></tbody></table>',
+        '    <h2 data-block-id="b-qcwrite001">WRITE</h2>',
+        '    <p data-block-id="b-qcwritep01">Keep one action per step and write interface labels in <b>bold</b>.</p>',
+        '    <div class="cards"><section><h3 data-block-id="b-qccard0003">Use the agent</h3><ul><li data-block-id="b-qcagent001">Export the document map</li><li data-block-id="b-qcagent002">Give it to the agent with the source</li><li data-block-id="b-qcagent003">Apply the operations you keep</li></ul></section><section class="pending"><h3 data-block-id="b-qccard0004">AI use policy</h3><p data-block-id="b-qccardtx04">Which sources may be shared with the AI assistant is to be confirmed.</p></section></div>',
+        '    <h2 data-block-id="b-qcpublish1">PUBLISH</h2>',
+        '    <table data-block-id="b-qcsavetb01"><tbody><tr><th>Action</th><th>Effect</th></tr><tr><td>Save draft</td><td>Version unchanged.</td></tr><tr><td>Publish &amp; save</td><td>Version +0.01.</td></tr><tr><td>Big Validation</td><td>Next major version (.00).</td></tr></tbody></table>',
         '    <p data-block-id="b-qcreport01">Report errors to the document owner.</p>',
-        '    <p class="source-note" data-block-id="b-qcsource01">Source: fictional SupplyDesk user guide, version 2.1 (sample).</p>',
+        f'    <p class="source-note" data-block-id="b-qcsource01">Source: SOPHIA reference documentation, engine {ENGINE}.</p>',
         '  </div>',
         '  <div class="pagefoot"><span class="page-number">1</span></div>',
         '</section>',
@@ -130,11 +160,11 @@ def qc_zone():
 def record(doc_id, zone, assets, kind):
     return {
         "id": doc_id, "status": "Draft", "documentVersion": "1", "documentType": kind,
-        "source": "Fictional sample for SOPHIA tests", "format": "sophia/77",
-        "revisions": [{"version": "1", "date": DATE, "author": "SOPHIA sample generator", "editorPID": None,
+        "source": "SOPHIA reference document (company-neutral)", "format": "sophia/77",
+        "revisions": [{"version": "1", "date": DATE, "author": "SOPHIA reference generator", "editorPID": None,
                        "publisherPID": None, "mode": "Created", "status": "Draft",
-                       "reason": "Fictional sample document for tests and the agent kit", "engine": "V80",
-                       "snapshot": zone.replace('data-asset="', 'src="sophia-asset:')}],
+                       "reason": "Company-neutral reference document for development, tests and the agent kit",
+                       "engine": ENGINE, "snapshot": zone.replace('data-asset="', 'src="sophia-asset:')}],
         "events": [], "comments": [], "settings": {"autoNumber": True}, "assets": assets,
     }
 
@@ -144,7 +174,7 @@ def page(title, profile, zone, rec):
     return (
         "<!doctype html>\n"
         f'<html lang="en" data-profile="{profile}">\n<head><meta charset="utf-8"><title>{title}</title></head>\n<body>\n'
-        "<!-- Fictional SOPHIA sample (input for sophia/build.py). Generated by make_samples.py. -->\n"
+        "<!-- SOPHIA reference document, company-neutral (input for sophia/build.py). Generated by make_samples.py. -->\n"
         f'<main id="document" class="workspace" data-sophia-zone="document">\n{zone}\n</main>\n'
         f'<script type="application/json" id="record">{js(rec)}</script>\n'
         f'<script type="application/json" id="sophia-pid-registry">{js(DEMO_REGISTRY)}</script>\n'
@@ -154,16 +184,18 @@ def page(title, profile, zone, rec):
 
 def main():
     try:
-        assets = {"samplelogo01": png(logo, (360, 80)), "sampleshot01": png(screenshot, (640, 360))}
+        (BRANDS / "neutral" / "logo.png").write_bytes(png_bytes(neutral_logo, (720, 90)))
+        (BRANDS / "example" / "logo.png").write_bytes(png_bytes(example_logo, (720, 90)))
+        flow = data_uri(png_bytes(lifecycle, (680, 240)))
     except ImportError:
         old = json.loads((HERE / "sample-sop.html").read_text(encoding="utf-8").split('id="record">')[1].split("</script>")[0])
-        assets = old["assets"]
+        flow = old["assets"]["sampleflow01"]
     sz, qz = sop_zone(), qc_zone()
     (HERE / "sample-sop.html").write_text(
-        page("SAMPLE-SOP — fictional", "sop", sz, record("SAMPLE-SOP", sz, assets, "SOP")), encoding="utf-8")
+        page("SOP-SYS-001 — New SOP system declaration", "sop", sz, record("SOP-SYS-001", sz, {"sampleflow01": flow}, "SOP")), encoding="utf-8")
     (HERE / "sample-quick-card.html").write_text(
-        page("SAMPLE-QC — fictional", "quick-card", qz, record("SAMPLE-QC", qz, {"samplelogo01": assets["samplelogo01"]}, "Quick Card")), encoding="utf-8")
-    print("wrote", HERE / "sample-sop.html", "and", HERE / "sample-quick-card.html")
+        page("QC-SYS-001 — New SOP system at a glance", "quick-card", qz, record("QC-SYS-001", qz, {}, "Quick Card")), encoding="utf-8")
+    print("wrote the reference documents and the fictional company logos")
 
 
 if __name__ == "__main__":

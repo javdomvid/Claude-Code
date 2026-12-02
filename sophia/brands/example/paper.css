@@ -1,0 +1,4 @@
+/* Fictional company adjustments to the printed page (example of a brand paper.css).
+   Only page look: colours of headings and the identity table. Never interface, never layout. */
+.pagecontent h2 { color: #0f5c66; }
+table.identity td.label { background: #e9f4f5; }

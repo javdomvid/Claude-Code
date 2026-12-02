@@ -290,7 +290,11 @@ async function save(p, mode, reason, verify = true) {
   const html = fs.readFileSync(d1.target, 'utf8');
   const zone = html.slice(html.indexOf('<main id="document"'), html.indexOf('</main>'));
   ok(/data-sophia="V[0-9.]+"/.test(html) && /"format":"sophia\/77"/.test(html), 'saved file is sophia/77');
-  ok(!/<img[^>]+src="data:/.test(zone) && /data-asset="/.test(zone), 'images stored once (data-asset in the zone)');
+  ok(!/<img[^>]+src="data:/.test(zone) && /data-(asset|brand)="/.test(zone), 'images stored once (data-asset in the zone)');
+  if (await p.evaluate(() => !!SOPHIA.brand)) {
+    const logoTags = zone.match(/<img\b[^>]*data-brand="logo"[^>]*>/g) || [];
+    ok(/id="sophia-brand"/.test(html) && logoTags.length > 0 && logoTags.every((t) => !/\s(src|data-asset)=/.test(t)), 'company profile saved once (#sophia-brand); the zone only references the logo', logoTags);
+  }
   ok(zone.split('\n').length > 20, 'document zone is one block per line', zone.split('\n').length);
   const head = html.slice(0, html.indexOf('</head>'));
   ok(head.lastIndexOf('<style') === head.indexOf('<style data-sophia="print"') && !/<style/.test(html.slice(html.indexOf('</head>')).replace(/<script[\s\S]*?<\/script>/g, '')), 'print shell is the last <style>');

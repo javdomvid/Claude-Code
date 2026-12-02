@@ -1,5 +1,25 @@
 # SOPHIA changelog
 
+## V81 (2026-12-02) — company-neutral system: company profiles and neutral reference documents
+Same file format (`sophia/77`); older files open and work unchanged.
+- **Company profile** (`#sophia-brand`, `SOPHIA.brand`): company name, logo, origin of the company
+  template, company colours and optional page adjustments (`style[data-sophia="brand"]`) live in
+  ONE declared block. The logo in the document is `img.corporate-logo[data-brand="logo"]` and takes
+  its picture from the profile; saved copies keep the profile; the dirty check ignores it.
+- `build.py --brand <brands/id | company-file.html>` applies a profile (from a folder, or taken from
+  any SOPHIA file of that company); `--pids-from <file.html>` copies who may edit.
+- Profiles in the repository: `neutral` (placeholder logo, default) and `example` (fictional, used
+  by CI to rebuild a document for another company); real companies in the git-ignored
+  `sophia/brands/local/`.
+- **Neutral reference documents** replace the earlier samples: SOP-SYS-001 "New SOP system
+  declaration" and QC-SYS-001 "New SOP system at a glance" — invented text about the SOP system
+  itself, same template; used for development, tests, CI and the agent kit.
+- Table Studio cell fills: neutral names ("Light blue", "Light yellow"); company colours come from
+  the profile's palette. About this file and the document map show the company profile.
+- Agent brief: the company logo and name are not content; "Working for any company".
+- Verified: the owner's real documents pass unchanged (49/49) and rebuilt with their own profile
+  (50/50); the neutral reference documents with any profile (50/50).
+
 ## V80 (2026-11-27) — tests that run anywhere, agent kit, writing checks, cross-references, long documents
 Same file format (`sophia/77`).
 - **Fictional sample documents** (`sophia/samples`: an SOP and a Quick Card for "Example Labs",

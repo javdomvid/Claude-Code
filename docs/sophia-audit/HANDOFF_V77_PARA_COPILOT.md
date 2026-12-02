@@ -145,3 +145,19 @@ Mismo formato de archivo (`sophia/77`).
 | **7 · Documentos largos** | Tras borrar, las páginas medio vacías se rellenan solas (igual que ya se repaginaba al desbordar). Medido con un documento ficticio de 41 páginas y 41 imágenes: repaginar 61 ms; repaginación 1,3 s después de dejar de escribir; preparar el guardado 11 ms (`tests/performance.cjs`). |
 
 Pendiente de decisión del responsable: **W**, **E**, **F**, **R**, **V4** y los puntos **3** (historial de revisiones dentro del documento), **6** (anotar capturas) y **8** (seguir limpiando: CSS del Historial, módulo de imágenes, nombres de clase antiguos).
+
+## 9. V81 — sistema neutro: perfiles de empresa y documentos de referencia (2 dic 2026)
+Mismo formato de archivo (`sophia/77`); los archivos anteriores siguen funcionando igual.
+
+**Tres cosas separadas:**
+
+| Parte | Dónde | Cambia cuando… |
+|---|---|---|
+| Motor (editor, estilo de página, firmware) | `sophia/src` | mejora SOPHIA. Neutro: nunca nombra una empresa |
+| Perfil de empresa (logo, nombre, plantilla oficial de origen, colores, ajustes de página) | `sophia/brands/<id>` → en cada archivo `#sophia-brand` | se construye para otra empresa: `build.py --brand` |
+| Contenido (el SOP o la Quick Card) | zona del documento | una persona edita o aplica una propuesta del agente |
+
+- **Documentos de referencia neutros** (`sophia/samples`): SOP-SYS-001 «New SOP system declaration» y QC-SYS-001 «New SOP system at a glance». Texto inventado sobre el propio sistema de SOP, misma plantilla. Son la base de todo cambio, de las pruebas, de GitHub y del kit del agente.
+- **Perfiles:** `neutral` (logo genérico, por defecto) y `example` (empresa ficticia, para probar el cambio de empresa). Los de empresas reales van en `sophia/brands/local/` (git lo ignora) o se sacan de uno de sus archivos: `--brand <archivo.html>`; sus PID con `--pids-from <archivo.html>`.
+- **Para Copilot (agente de documentos):** el logo y el nombre de la empresa no son contenido; trabaja igual para cualquier empresa. **Para Copilot (desarrollo):** nada de empresa en `sophia/src`; guía en `sophia/brands/README.md` y receta «Adapt SOPHIA to a new company» en `sophia/ARCHITECTURE.md`.
+- Comprobado: tus documentos reales tal cual (49/49), con su propio perfil aplicado (50/50), y los de referencia con el perfil de dsm-firmenich (50/50).

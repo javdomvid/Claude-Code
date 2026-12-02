@@ -1,13 +1,14 @@
-# SOPHIA V80 — source
+# SOPHIA V81 — source
 
 The SOPHIA single-file editors (SOP and Quick Card) built from readable source.
 No patch layers: every concern is one module in `src/engine` (with its look in
 `src/styles/ui` under the same name), and `build.py` assembles a complete offline HTML from
 them plus a document's content.
 
-> Real documents (with corporate content, logos and PID keys) are **not** stored here.
-> This folder holds only the engine, styles, fonts, docs, build, tools, tests and two
-> **fictional** sample documents (`samples/`, demo PID that is not a secret).
+> Company-neutral: the engine never names a company. Everything company-specific (logo, name,
+> template origin, colours) is a **company profile** in `brands/` applied at build time.
+> Real company documents, profiles and PID keys are **not** stored here; the reference
+> documents in `samples/` ("New SOP system declaration") are invented and use a demo PID.
 
 **Start here:** [`ARCHITECTURE.md`](ARCHITECTURE.md) (layers, how a change flows, safety net,
 recipes) · [`MODULES.md`](MODULES.md) (module map, generated from the module cards).
@@ -31,8 +32,11 @@ sophia/
                            studios, cross-references, proposals, save/verify/reopen, versions,
                            base version, languages, .docx, print
   tests/performance.cjs    long-document budgets (open, pagination, re-flow, refill, save)
-  samples/                 FICTIONAL SOP and Quick Card (Example Labs; demo PID, not a secret),
-                           make_samples.py, make_long.py (~40-page document for performance)
+  samples/                 company-neutral REFERENCE documents: SOP-SYS-001 "New SOP system
+                           declaration" + QC-SYS-001 (demo PID, not a secret); make_samples.py,
+                           make_long.py (~40-page document for performance). Develop with these.
+  brands/                  company profiles: neutral (default), example (fictional); real ones in
+                           brands/local/ (ignored by git). See brands/README.md
   agent-kit/               for Copilot: request template, valid/invalid example proposals
   package.json             pins Playwright for CI (local runs can use a global Playwright)
   src/
@@ -53,8 +57,8 @@ bash sophia/tools/check.sh            # add --quick to skip the functional and p
 # Architecture check (also runs inside build.py)
 python3 sophia/tools/lint.py            # add --map to regenerate MODULES.md
 
-# Build from any SOPHIA document (V74–V80; SOP or Quick Card), then deliver it upgraded
-python3 sophia/build.py <document.html> <out.html>
+# Build from any SOPHIA document (V74–V81; SOP or Quick Card), then deliver it upgraded
+python3 sophia/build.py <document.html> <out.html> [--brand <profile-folder|company-file.html>] [--pids-from <file.html>]
 node sophia/tools/finalize.cjs <out.html> <final.html>
 
 # Test (Node 18+, Playwright with Chromium); exit code 1 on any FAIL

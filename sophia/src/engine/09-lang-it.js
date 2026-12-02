@@ -463,5 +463,11 @@ SOPHIA.i18n.add('it', 'Italiano', /*DICT*/{
   "{n} cross-reference(s) to a section that no longer exists.": "{n} riferimento/i a sezioni che non esistono più.",
   "This reference points to a section that no longer exists.": "Questo riferimento punta a una sezione che non esiste più.",
   "Place the cursor in a paragraph, list or table first.": "Prima posiziona il cursore in un paragrafo, elenco o tabella.",
-  "The document has no headings to refer to.": "Il documento non ha titoli a cui fare riferimento."
+  "The document has no headings to refer to.": "Il documento non ha titoli a cui fare riferimento.",
+  "Company profile": "Profilo aziendale",
+  "None (the logo is stored in the document)": "Nessuno (il logo è salvato nel documento)",
+  "Light blue": "Azzurro chiaro",
+  "Light yellow": "Giallo chiaro",
+  "Soft grey-blue": "Grigio-azzurro tenue",
+  "White": "Bianco"
 }/*END*/);

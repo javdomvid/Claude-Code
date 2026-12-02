@@ -1,0 +1,11 @@
+{
+  "id": "example-labs",
+  "name": "Example Labs",
+  "logo": "logo.png",
+  "logoAlt": "Example Labs",
+  "template": { "id": "EXL-SOP-template", "version": "2.0", "source": "Fictional company template used by the SOPHIA tests" },
+  "palette": [
+    { "name": "Example Labs teal (light)", "color": "#d7eef0" },
+    { "name": "Example Labs sand", "color": "#f4ead7" }
+  ]
+}

@@ -1,4 +1,4 @@
-# SOPHIA V80 · Agent brief (firmware)
+# SOPHIA V81 · Agent brief (firmware)
 
 You are working on ONE self-contained SOPHIA file (an SOP or a Quick Card). It is an
 offline HTML document that carries its own editor. This brief is embedded in every
@@ -11,15 +11,19 @@ file (script `#sophia-agent-brief`). Read it before changing anything.
 | **Document agent** (writes or revises SOP / Quick Card content) | the DOCUMENT ZONE only, ideally through a **proposal** (section 6) | styles, modules, record, PID registry, docs |
 | **Developer agent** (improves the editor itself) | the source in `sophia/src` (one module per concern) and then rebuild | the document zone of a real document |
 
-The application version (SOPHIA V77 … V80…) is NOT the document version (V1, V1.01, V2.00…).
+The application version (SOPHIA V77 … V81…) is NOT the document version (V1, V1.01, V2.00…).
 
 ## 2. File map (top to bottom)
 
-1. `<html lang="en" data-profile="sop|quick-card" data-sophia="V80">`
+1. `<html lang="en" data-profile="sop|quick-card" data-sophia="V81">`
 2. `<head>`: `<style data-sophia="fonts|tokens|paper|ui:NN-name…|print">` — print is always last.
 3. Comment marker `SOPHIA DOCUMENT ZONE` → **`<main id="document" class="workspace" data-sophia-zone="document">` … `</main>`** → comment marker `END DOCUMENT ZONE`.
 4. `<script type="application/json" id="record">` — revisions, events, comments, assets, versions. Written ONLY by the editor's save.
 5. `<script type="application/json" id="sophia-pid-registry">` — local PID keys (declared authorship, not security). Never copy or print these keys.
+5b. `<script type="application/json" id="sophia-brand">` — the **company profile**: company name, logo,
+   origin of the company template, company colours (and, optionally, `<style data-sophia="brand">`
+   with the company's adjustments to the page look). It belongs to the company, not to the document:
+   never edit it; it is set when the file is built for a company.
 6. `<script type="text/plain" data-sophia-doc="…">` — this brief, the UI contract, the changelog, the proposal schema.
 7. `<script data-sophia-module="NN-name">` — the engine, in load order.
 
@@ -30,7 +34,8 @@ Nothing else exists. The interface is drawn at start-up and is never saved.
 ```
 <main id="document" class="workspace" data-sophia-zone="document">
   <section class="sheet">
-    <div class="brand"><img class="corporate-logo" alt="…" data-asset="KEY"></div>      (SOP)
+    <div class="brand"><img class="corporate-logo" alt="…" data-brand="logo"></div>    (SOP — the company logo,
+                                                                                   filled from #sophia-brand)
     <div class="doc-classification">Classification: …</div>                            (SOP)
     <table class="identity">…label/value cells…</table>                               (SOP)
     <div class="qc-hero"> brand · div.eyebrow · h1 · p · div.hero-tags>span · table.identity </div>   (Quick Card)
@@ -45,6 +50,9 @@ Nothing else exists. The interface is drawn at start-up and is never saved.
 ```
 
 The saved file always has ONE `section.sheet`; A4 pages are recalculated on screen.
+The company logo (`img.corporate-logo`, `data-brand="logo"`) is not content: never change, move,
+remove or replace it, and never write the company name into the text because of the logo.
+Older files keep their logo as `data-asset="KEY"`; treat it the same way.
 
 ### Allowed blocks inside `.pagecontent`
 | Block | Markup | Notes |
@@ -76,6 +84,13 @@ The editor's style gallery offers exactly these blocks: **SOP** — Body text, S
 Step group (h4), Procedure steps (`ol`), Bullet list (`ul`), Warning, Confirmation required, Source note.
 **Quick Card** — Body text, Section (h2), Information card, Card title (h3), Bullet list, Decision table,
 Warning, Confirmation required, Pending card, Source note. Use only these; no inline styles or colours.
+
+### Working for any company
+The same SOPHIA works for every company: the company comes from the file's company profile,
+never from you. Write the content in the language and terms of the person's source; name a
+company, product or system in the text only when the source does. When a person gives you a
+template of another company, its look and logo stay as they are: you only change the content
+through proposals. The document map tells you which company profile the file uses (`company`).
 
 ## 4. Metadata (identity table)
 Change fields by their **label**, never by position: Level, Organization, Document Identity,
@@ -109,22 +124,26 @@ recorded as event `proposal-applied`). Get the current block IDs and text from
 ```json
 {
   "schema": "sophia.proposal/1",
-  "proposalId": "SOP-123-2026-11-26-a",
-  "documentId": "PG-SBM-RMI-SOP",
-  "baseDocumentVersion": "1.02",
+  "proposalId": "SOP-SYS-001-2026-12-02-a",
+  "documentId": "SOP-SYS-001",
+  "baseDocumentVersion": "1",
   "author": "SOPHIA agent (Copilot)",
-  "intent": "Clarify step 3.2 and add a missing check",
+  "intent": "Clarify the agent step and add a confidentiality warning",
   "operations": [
-    { "op": "replaceBlock", "targetBlockId": "b-ai3m7rtybm", "expectedText": "Review the initial information",
-      "html": "<h3>Review the information prefilled by P&amp;G</h3>", "reason": "Clearer title", "source": "Job aid p. 4" },
-    { "op": "insertAfter", "targetBlockId": "b-ai3m7rtybm",
-      "html": "<p>Check the supplier name before continuing. <span class=\"tbc\">TO BE CONFIRMED</span></p>" },
+    { "op": "replaceBlock", "targetBlockId": "b-agentpa001",
+      "expectedText": "The agent never edits the file. It returns a proposal that a person reviews and applies; every applied proposal is recorded in the history.",
+      "html": "<p>The agent never edits the file. It returns a <b>proposal</b> that a person reviews operation by operation.</p>",
+      "reason": "Clearer", "source": "SOPHIA agent brief §6" },
+    { "op": "insertAfter", "targetBlockId": "b-scopetext1",
+      "html": "<aside class=\"warning\"><b>Warning:</b> Never share PID keys or confidential data with the AI assistant.</aside>" },
     { "op": "deleteBlock", "targetBlockId": "b-xxxxxxxxxx", "expectedText": "Old sentence." },
-    { "op": "updateMeta", "field": "Document Owner", "expectedValue": "TO BE CONFIRMED", "value": "Quality team" },
+    { "op": "updateMeta", "field": "Document Owner", "expectedValue": "TO BE CONFIRMED", "value": "Quality Manager" },
     { "op": "setBaseVersion", "value": "3", "reason": "The person said this SOP is V3 in the quality system" }
   ]
 }
 ```
+(The block IDs are those of the company-neutral reference SOP "New SOP system declaration";
+use the IDs of YOUR document map.)
 Operations: `replaceBlock`, `insertAfter`, `deleteBlock`, `updateMeta`, `setBaseVersion` (see §5;
 refused once the document was published; applied after the content operations).
 The exact JSON contract is embedded in this file as `#sophia-proposal-schema` (JSON Schema).

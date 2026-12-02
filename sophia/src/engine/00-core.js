@@ -5,15 +5,18 @@
  *          small DOM utilities, the two sanitizers, the event bus, toasts, the image asset
  *          codec, the record (#record → data) and the document-version rules.
  * OWNS     SOPHIA (namespace), SOPHIA.{engine, profile, strings, util, sanitize, bus, ask,
- *          assets, record, versions}; the legacy globals data, area, toast, normalizeBody.
+ *          assets, record, versions, brand}; the legacy globals data, area, toast, normalizeBody.
  * EXPORTS  SOPHIA, SOPHIA.engine, SOPHIA.profile, SOPHIA.strings, SOPHIA.util, SOPHIA.sanitize
  *          {html, blocks}, SOPHIA.bus {on, emit}, SOPHIA.ask {panel, leaveFocus},
- *          SOPHIA.assets, SOPHIA.record, SOPHIA.versions {nextPublish, nextMajor, label, valid,
+ *          SOPHIA.assets, SOPHIA.record, SOPHIA.brand (company profile or null),
+ *          SOPHIA.versions {nextPublish, nextMajor, label, valid,
  *          normalize, everPublished, …},
  *          data (the record object), area (main#document), toast(text, opts), normalizeBody()
  * USES     nothing (loads first)
  * EMITS    ask:panel, ask:leave-focus (through SOPHIA.ask)
  * RULES    - Nothing here may depend on a later module.
+ *          - Nothing company-specific in the engine: logo, company name, template origin and
+ *            company colours come from SOPHIA.brand (#sophia-brand, see sophia/brands).
  *          - SOPHIA.ask is how lower layers request something from the interface
  *            (79-shell answers); never call SOPHIA.ui from CORE/SAFETY/DOCUMENT/FEATURE.
  *          - Version rules (owner decision D): Save draft keeps the number; Publish & save
@@ -26,7 +29,7 @@
 'use strict';
 
 const SOPHIA = (window.SOPHIA = window.SOPHIA || {});
-SOPHIA.engine = 'V80';
+SOPHIA.engine = 'V81';
 SOPHIA.profile =
   document.documentElement.dataset.profile ||
   (document.querySelector('#document .qc-hero') ? 'quick-card' : 'sop');
@@ -249,6 +252,26 @@ function normalizeBody(root) {
  * the token "sophia-asset:KEY" inside src="". record.assets = { KEY: "data:image/…" }.
  * In memory: everything is expanded back to data: URIs, so the rest of the engine
  * never sees the codec. */
+/* ---------- company profile (brand pack) ----------
+ * Everything that belongs to the COMPANY using SOPHIA lives in ONE declared block,
+ * <script type="application/json" id="sophia-brand">, written by build.py --brand:
+ *   { schema: "sophia.brand/1", id, name, logo (data URI), logoAlt,
+ *     template: { id, version, source }, palette: [{ name, color }] }
+ * plus, optionally, <style data-sophia="brand"> (the company's adjustments to the page look).
+ * The engine never hard-codes a company: the logo in the document zone is
+ * <img class="corporate-logo" data-brand="logo"> and takes its picture from here.
+ * Files without this block keep their logo as an ordinary image (data-asset) and work as before. */
+SOPHIA.brand = (() => {
+  const el = document.getElementById('sophia-brand');
+  if (!el) return null;
+  try {
+    const b = JSON.parse(el.textContent || 'null');
+    return b && typeof b === 'object' && !Array.isArray(b) ? Object.freeze(b) : null;
+  } catch {
+    return null;
+  }
+})();
+
 SOPHIA.assets = {
   TOKEN: 'sophia-asset:',
   keyFor(dataURI) {
@@ -282,9 +305,20 @@ SOPHIA.assets = {
   },
   resolveDocumentImages(root = document) {
     const store = (SOPHIA.record && SOPHIA.record.assets) || {};
+    const logo = SOPHIA.brand && SOPHIA.brand.logo;
+    /* With a company profile, the corporate logo always follows it (also after a history
+       restore or a recovered copy brought an older picture back). */
+    if (logo) root.querySelectorAll('.brand img.corporate-logo:not([data-brand])').forEach((img) => {
+      img.setAttribute('data-brand', 'logo');
+      img.removeAttribute('data-asset');
+    });
     root.querySelectorAll('img[data-asset]').forEach((img) => {
       const uri = store[img.dataset.asset];
       if (uri && img.getAttribute('src') !== uri) img.setAttribute('src', uri);
+    });
+    if (logo) root.querySelectorAll('img[data-brand="logo"]').forEach((img) => {
+      if (img.getAttribute('src') !== logo) img.setAttribute('src', logo);
+      if (SOPHIA.brand.logoAlt && !img.getAttribute('alt')) img.setAttribute('alt', SOPHIA.brand.logoAlt);
     });
   }
 };

@@ -463,5 +463,11 @@ SOPHIA.i18n.add('de', 'Deutsch', /*DICT*/{
   "{n} cross-reference(s) to a section that no longer exists.": "{n} Querverweis(e) auf nicht mehr vorhandene Abschnitte.",
   "This reference points to a section that no longer exists.": "Dieser Verweis zeigt auf einen Abschnitt, den es nicht mehr gibt.",
   "Place the cursor in a paragraph, list or table first.": "Setzen Sie den Cursor zuerst in einen Absatz, eine Liste oder eine Tabelle.",
-  "The document has no headings to refer to.": "Das Dokument hat keine Überschriften für einen Verweis."
+  "The document has no headings to refer to.": "Das Dokument hat keine Überschriften für einen Verweis.",
+  "Company profile": "Unternehmensprofil",
+  "None (the logo is stored in the document)": "Keines (das Logo ist im Dokument gespeichert)",
+  "Light blue": "Hellblau",
+  "Light yellow": "Hellgelb",
+  "Soft grey-blue": "Sanftes Graublau",
+  "White": "Weiß"
 }/*END*/);

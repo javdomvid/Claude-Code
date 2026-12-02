@@ -58,6 +58,15 @@ const file = path.resolve(process.argv[2] || '');
     check('writing checks: every rule fires on its example', rules.every((r) => found.has(r)), [...found]);
     check('writing checks: summary groups by rule', SOPHIA.writing.summary(SOPHIA.writing.check(frag)).every((x) => x.count >= 1 && x.nodes.length === x.count));
     check('writing checks: run on the live document without error', Array.isArray(SOPHIA.writing.check()));
+    // company profile (#sophia-brand): the logo comes from it, or (older files) from the document
+    const logos = [...document.querySelectorAll('#document img.corporate-logo')];
+    if (SOPHIA.brand) {
+      check('company profile: name, logo and every corporate logo resolved from it', SOPHIA.brand.name && /^data:image\/(png|jpe?g|webp);base64,/.test(SOPHIA.brand.logo) &&
+        logos.length > 0 && logos.every((i) => i.dataset.brand === 'logo' && i.getAttribute('src') === SOPHIA.brand.logo && !i.hasAttribute('data-asset')), logos.map((i) => i.outerHTML.slice(0, 90)));
+      check('company profile: the logo picture is not document content', !/<img[^>]+data-brand="logo"[^>]+src=/.test(SOPHIA.canonical()));
+    } else {
+      check('no company profile: the logo stays an image of the document', logos.every((i) => i.complete && i.naturalWidth > 0));
+    }
     // layers: lower layers ask the interface through SOPHIA.ask
     check('layers: SOPHIA.ask available', typeof SOPHIA.ask.panel === 'function' && typeof SOPHIA.ask.leaveFocus === 'function');
     // nothing runtime inside the document zone

@@ -9,7 +9,8 @@
  *          74-appbar (bar buttons, save menu).
  * EXPORTS  nothing (registers into SOPHIA.commands)
  * USES     EditorCommands, EditorSession, EditorMedia, SOPHIA.{tables, blocks, qc, docx,
- *          proposals, compare, comments, tbc, find, numbering, persist, versions, stats, xref},
+ *          proposals, compare, comments, tbc, find, numbering, persist, versions, stats, xref,
+ *          brand},
  *          PrintStudio42, LayoutStudio, TableFlow, ImageLibrary, DocumentReview,
  *          BlockIdentity, SophiaFlow, openHistoryStudio, exportPID, downloadCurrentCopy,
  *          setDocumentView, modal, side, SOPHIA.i18n, SOPHIA.ui.{view, sidePanel, editPanel,
@@ -166,9 +167,13 @@
       SOPHIA.strings.profileLabel[SOPHIA.profile] + ' editor</dd><dt>Document</dt><dd data-f="id"></dd><dt>Document version</dt><dd>V' +
       U.escapeHTML(data.documentVersion) + ' · ' + U.escapeHTML(data.status) + '</dd><dt>Last revision</dt><dd data-f="last"></dd><dt>Revisions in file</dt><dd>' +
       data.revisions.length + '</dd><dt>File format</dt><dd>' + U.escapeHTML(data.format || 'not yet saved as sophia/77') +
-      '</dd></dl><p class="muted">The application version (' + SOPHIA.engine + ') and the document version (V' +
+      '</dd><dt>Company profile</dt><dd data-f="brand"></dd></dl><p class="muted">The application version (' + SOPHIA.engine + ') and the document version (V' +
       U.escapeHTML(data.documentVersion) + ') are independent. Save draft keeps the number; Publish & save adds 0.01; Big Validation moves to the next major.</p>', (v) => v.remove(), 'Close')
       .querySelector('[data-f="id"]').textContent = data.id;
+    const b = SOPHIA.brand;
+    document.querySelector('dialog.legacy-modal [data-f="brand"]').textContent = b
+      ? b.name + (b.template?.id ? ' · template ' + b.template.id + (b.template.version ? ' v' + b.template.version : '') : '')
+      : 'None (the logo is stored in the document)';
     document.querySelector('dialog.legacy-modal [data-f="last"]').textContent = last ? SOPHIA.versions.label(last) + ' · ' + String(last.date).slice(0, 10) + ' · ' + (last.editorPID || last.author || '') : '—';
   }
   function showDoc(id, title) {

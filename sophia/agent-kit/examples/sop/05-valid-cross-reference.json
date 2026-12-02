@@ -1,0 +1,16 @@
+{
+  "schema": "sophia.proposal/1",
+  "proposalId": "SOP-SYS-001-2026-12-02-e",
+  "documentId": "SOP-SYS-001",
+  "baseDocumentVersion": "1",
+  "author": "SOPHIA agent (Copilot)",
+  "intent": "Point the reader to the roles table",
+  "operations": [
+    {
+      "op": "insertAfter",
+      "targetBlockId": "b-reviewpa01",
+      "html": "<p>For who does what, see <a class=\"xref\" data-xref=\"b-roleshd001\"></a>.</p>",
+      "reason": "A cross-reference follows the heading if it is renumbered"
+    }
+  ]
+}

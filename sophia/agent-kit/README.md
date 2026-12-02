@@ -41,9 +41,10 @@ interface labels in <b>bold</b>; no style, script, images or base64.
 
 ## 3. Examples (they are checked automatically against the sample documents)
 
-`examples/sop/` targets `sophia/samples/sample-sop.html`, `examples/quick-card/` targets
-`sophia/samples/sample-quick-card.html` (fictional documents). Names say whether the example
-must be accepted (`valid`) or refused (`invalid`):
+`examples/sop/` targets `sophia/samples/sample-sop.html` (SOP-SYS-001 "New SOP system
+declaration"), `examples/quick-card/` targets `sophia/samples/sample-quick-card.html`
+(QC-SYS-001): the company-neutral reference documents. Names say whether the example must be
+accepted (`valid`) or refused (`invalid`):
 
 | Example | Shows |
 |---|---|
@@ -51,12 +52,16 @@ must be accepted (`valid`) or refused (`invalid`):
 | `sop/02-valid-insert-warning.json` | `insertAfter` with a Warning callout |
 | `sop/03-valid-new-section.json` | several new blocks in one operation (sub-section + steps) with a TBC mark |
 | `sop/04-valid-owner-and-base-version.json` | `updateMeta` by label + `setBaseVersion` (only before the first publish, only with a version the person gave) |
-| `sop/05-invalid-text-changed.json` | refused: the block text no longer matches `expectedText` |
-| `sop/06-invalid-wrong-document.json` | refused: proposal made for another document |
-| `sop/07-invalid-unknown-block-and-version-field.json` | refused: invented block ID; `Document Version` is written by the editor |
+| `sop/05-valid-cross-reference.json` | a cross-reference `a.xref[data-xref]` to a heading (the editor writes its text) |
+| `sop/06-invalid-text-changed.json` | refused: the block text no longer matches `expectedText` |
+| `sop/07-invalid-wrong-document.json` | refused: proposal made for another document |
+| `sop/08-invalid-unknown-block-and-version-field.json` | refused: invented block ID; `Document Version` is written by the editor |
 | `quick-card/01-valid-confirm-pending-card.json` | replace the text of a pending card |
 | `quick-card/02-valid-add-cards.json` | add a `div.cards` block with two cards |
 | `quick-card/03-invalid-wrong-document.json` | refused: SOP proposal sent to the Quick Card |
+
+The documents are company-neutral; the same proposals apply whatever company profile the file
+was built with (the logo and company name are not content).
 
 ## 4. Check a proposal before applying it
 

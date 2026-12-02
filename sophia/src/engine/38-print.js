@@ -7,7 +7,8 @@
  * OWNS     PrintStudio42, SOPHIA.print; dialog#p42-print (style: styles/ui/38-print.css).
  * EXPORTS  SOPHIA.print {footerText, watermarkCSS, …}; PrintStudio42 {open} (window global
  *          created inside the module)
- * USES     style[data-sophia="paper"], data, area, cleanContent, SOPHIA.versions
+ * USES     style[data-sophia="paper"] + style[data-sophia="brand"], data, area, cleanContent,
+ *          SOPHIA.versions
  * RULES    The printed page is styled ONLY by paper.*.css; the interface never prints
  *          (style[data-sophia="print"] is the last style element).
  * TESTS    tests/functional.cjs (print shell, PDF) · snapshot studio-print*
@@ -35,7 +36,7 @@ SOPHIA.print = (() => {
 })();
 (() => {
   "use strict";
-  const templateCSS = [...document.querySelectorAll('style[data-sophia="paper"]')].map((s) => s.textContent).join("\n");
+  const templateCSS = [...document.querySelectorAll('style[data-sophia="paper"], style[data-sophia="brand"]')].map((s) => s.textContent).join("\n");
   const fonts = () =>
     [...document.querySelectorAll("style")]
       .filter((s) => s.id !== "p42-print-module" && s.id !== "p42-print-ui")
