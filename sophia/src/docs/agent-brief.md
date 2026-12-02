@@ -1,8 +1,13 @@
-# SOPHIA V81 · Agent brief (firmware)
+# SOPHIA V82 · Agent brief (firmware)
 
 You are working on ONE self-contained SOPHIA file (an SOP or a Quick Card). It is an
 offline HTML document that carries its own editor. This brief is embedded in every
 file (script `#sophia-agent-brief`). Read it before changing anything.
+
+An assistant that only chats (Microsoft Copilot, Claude, ChatGPT, Gemini or any other AI) needs
+less: the short **instructions for the AI** (`#sophia-agent-instructions`, shown by
+*Commands → Instructions for the AI…*), the **document map** and the person's request. This
+brief is the full contract behind those instructions.
 
 ## 1. Two kinds of work, two places
 
@@ -11,11 +16,11 @@ file (script `#sophia-agent-brief`). Read it before changing anything.
 | **Document agent** (writes or revises SOP / Quick Card content) | the DOCUMENT ZONE only, ideally through a **proposal** (section 6) | styles, modules, record, PID registry, docs |
 | **Developer agent** (improves the editor itself) | the source in `sophia/src` (one module per concern) and then rebuild | the document zone of a real document |
 
-The application version (SOPHIA V77 … V81…) is NOT the document version (V1, V1.01, V2.00…).
+The application version (SOPHIA V77 … V82…) is NOT the document version (V1, V1.01, V2.00…).
 
 ## 2. File map (top to bottom)
 
-1. `<html lang="en" data-profile="sop|quick-card" data-sophia="V81">`
+1. `<html lang="en" data-profile="sop|quick-card" data-sophia="V82">`
 2. `<head>`: `<style data-sophia="fonts|tokens|paper|ui:NN-name…|print">` — print is always last.
 3. Comment marker `SOPHIA DOCUMENT ZONE` → **`<main id="document" class="workspace" data-sophia-zone="document">` … `</main>`** → comment marker `END DOCUMENT ZONE`.
 4. `<script type="application/json" id="record">` — revisions, events, comments, assets, versions. Written ONLY by the editor's save.
@@ -24,7 +29,7 @@ The application version (SOPHIA V77 … V81…) is NOT the document version (V1,
    origin of the company template, company colours (and, optionally, `<style data-sophia="brand">`
    with the company's adjustments to the page look). It belongs to the company, not to the document:
    never edit it; it is set when the file is built for a company.
-6. `<script type="text/plain" data-sophia-doc="…">` — this brief, the UI contract, the changelog, the proposal schema.
+6. `<script type="text/plain" data-sophia-doc="…">` — this brief, the instructions for the AI, the UI contract, the changelog, the proposal schema.
 7. `<script data-sophia-module="NN-name">` — the engine, in load order.
 
 Nothing else exists. The interface is drawn at start-up and is never saved.
@@ -92,10 +97,13 @@ company, product or system in the text only when the source does. When a person 
 template of another company, its look and logo stay as they are: you only change the content
 through proposals. The document map tells you which company profile the file uses (`company`).
 
-## 4. Metadata (identity table)
+## 4. Metadata (identity table and header)
 Change fields by their **label**, never by position: Level, Organization, Document Identity,
-Document Owner, Title, Classification (SOP line above the table). In a proposal use
-`updateMeta` with `field` = the label text.
+Document Owner, Title; **Classification** (SOP, the line above the table: write only the value);
+**Eyebrow** and **Tags** (Quick Card header; tags written `A · B · C`). In a proposal use
+`updateMeta` with `field` = the label (the document map lists them in `meta`). Document Version,
+Last Edition and Big Validation are written by the editor only. In a Quick Card the big title is
+the `h1` block: when the title changes, change the `h1` with `replaceBlock` as well.
 
 ## 5. Versions (owner rules D and Q)
 - Save draft: number unchanged; revision "Draft n · based on Vx".
@@ -117,9 +125,10 @@ the editor writes the `Document Version` cell and the trace row.
 
 ## 6. Proposals — the safe way for an agent to change a document
 The agent does not rewrite the file. It returns a small JSON that a person loads with
-**Commands → Apply agent proposal…** (preview per operation, accept/reject, one undo step,
-recorded as event `proposal-applied`). Get the current block IDs and text from
-**Commands → Export document map (.json)** (`sophia.document-map/1`).
+**Commands → Apply agent proposal…** (the person pastes the AI's whole answer: the JSON is found
+inside it; preview per operation, accept/reject, one undo step, recorded as event
+`proposal-applied`). Get the current block IDs and text from **Commands → Document map for the
+AI…** (`sophia.document-map/1`: copy, `.txt` or `.json`).
 
 ```json
 {
@@ -127,7 +136,7 @@ recorded as event `proposal-applied`). Get the current block IDs and text from
   "proposalId": "SOP-SYS-001-2026-12-02-a",
   "documentId": "SOP-SYS-001",
   "baseDocumentVersion": "1",
-  "author": "SOPHIA agent (Copilot)",
+  "author": "SOPHIA agent (assistant name)",
   "intent": "Clarify the agent step and add a confidentiality warning",
   "operations": [
     { "op": "replaceBlock", "targetBlockId": "b-agentpa001",
@@ -168,3 +177,15 @@ a `replaceBlock` keeps the target's ID on its first element; a proposal for anot
 Comments live in the record (`comments`), anchored to `data-block-id`; they are never part of
 the text and never print. An agent reports review points in its answer or as a proposal
 with `reason`, not as comments in the zone.
+
+## 9. New document from this template (V82)
+A new SOP or Quick Card starts in the editor, not in the AI: *Commands → New document from this
+template…* writes a NEW file from the open one (new document ID, title and owner; same company
+profile, logo and PID list; V1 Draft; its history starts with one revision "Created"; new block
+IDs). The person chooses its content: the main sections (recommended) or every heading, each
+followed by a placeholder paragraph `TO BE CONFIRMED`, or a full copy to adapt. The open document
+never changes. The agent then fills the new file through proposals made from ITS document map:
+`replaceBlock` on a placeholder (`expectedText` "TO BE CONFIRMED") with the whole section as
+`html` (several blocks), `updateMeta` for the header fields that are known, `setBaseVersion` only
+when the person gave the version (section 5). A long document may take several proposals (for
+example one per section) from the same map, as long as no block is targeted twice.

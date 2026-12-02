@@ -27,7 +27,8 @@ for doc in sop quick-card; do
 
   if [ -f sophia/tools/validate-proposal.cjs ] && [ -d "sophia/agent-kit/examples/$doc" ]; then
     step "agent-kit example proposals · sample-$doc"
-    for p in sophia/agent-kit/examples/$doc/*.json; do
+    for p in sophia/agent-kit/examples/$doc/*.json sophia/agent-kit/examples/$doc/*.txt; do
+      [ -e "$p" ] || continue
       node sophia/tools/validate-proposal.cjs "$OUT/sample-$doc.html" "$p" --expect "$(basename "$p" | sed -E 's/^[0-9]+-(valid|invalid).*/\1/')" || fail=1
     done
   fi

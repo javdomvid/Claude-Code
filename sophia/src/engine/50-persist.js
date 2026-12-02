@@ -7,7 +7,8 @@
  * OWNS     SOPHIA.persist, SOPHIA.migration, the header trace row; dialog.save-receipt
  *          (style: styles/ui/50-persist.css).
  * EXPORTS  SOPHIA.persist {serializeFile, offer, applyHeader, runMigrationTransforms,
- *          upgradeFromFile, setBaseVersion(value, reason, source), baseVersionDialog(), …},
+ *          upgradeFromFile, setBaseVersion(value, reason, source), baseVersionDialog(),
+ *          contentClone(), offer(record, name, commit, onError, {zoneRoot, done}), …},
  *          SOPHIA.migration {pending}, exportPID(mode), downloadCurrentCopy(), closeRevision()
  * USES     SOPHIA.{assets, canonical, checklist, ids, meta, numbering, sanitize, versions,
  *          bus, recordDirty}, EditorSession, LayoutEngine, area, cleanContent, mergeSheets, data,
@@ -133,12 +134,14 @@ SOPHIA.persist = (() => {
   }
 
   /* ---------- verified-save receipt (V63 design, unchanged contract) ---------- */
-  function offer(r, name, commit, onError) {
+  /* opts (optional): { zoneRoot: a prepared document zone instead of the open one (new document,
+     52-new-document), done: the message shown after confirming a file that records nothing } */
+  function offer(r, name, commit, onError, opts = {}) {
     const fail = (m) => { onError ? onError(m) : toast(m); return false; };
     const canonicalAtRequest = SOPHIA.canonical();
     let html;
     try {
-      html = serializeFile(r);
+      html = serializeFile(r, opts);
       const parsed = new DOMParser().parseFromString(html, 'text/html');
       if (!parsed.querySelector('#record') || !parsed.querySelector('#document') || parsed.querySelectorAll('script[data-sophia-module]').length !== document.querySelectorAll('script[data-sophia-module]').length)
         throw Error('The portable copy failed its structure check.');
@@ -214,7 +217,7 @@ SOPHIA.persist = (() => {
         }
         verified = true;
         requested = true;
-        phase('verified', 'Saved copy verified byte by byte. Confirm to record the revision.');
+        phase('verified', commit ? 'Saved copy verified byte by byte. Confirm to record the revision.' : 'Saved copy verified byte by byte. Confirm to finish.');
         ui.confirm.disabled = false;
       } catch {
         if (!disposed && id === checkId) { phase('failed', 'Could not read the selected file.'); ui.error.textContent = 'Choose the saved copy again.'; }
@@ -270,7 +273,7 @@ SOPHIA.persist = (() => {
         SOPHIA.bus.emit('record-changed');
       }
       dispose();
-      toast(commit ? (verified ? 'Saved and verified. Revision recorded — this is not corporate approval.' : 'Revision recorded. Keep the downloaded file — it is the saved version.') : 'Copy confirmed. Document version and history unchanged.');
+      toast(commit ? (verified ? 'Saved and verified. Revision recorded — this is not corporate approval.' : 'Revision recorded. Keep the downloaded file — it is the saved version.') : opts.done || 'Copy confirmed. Document version and history unchanged.', { ms: opts.done ? 6000 : undefined });
     }
     ui.confirm.addEventListener('click', confirm);
     document.body.append(dialog);

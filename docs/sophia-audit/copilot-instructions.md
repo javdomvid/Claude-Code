@@ -1,8 +1,8 @@
-# Instrucciones permanentes para la IA de desarrollo (Copilot) · Project SOPHIA · desde V81
+# Instrucciones permanentes para la IA de desarrollo (Copilot u otra) · Project SOPHIA · V82
 
-> Pega este texto como instrucciones personalizadas del espacio o agente de Copilot. Si trabajas en un repositorio con GitHub Copilot, guárdalo como `.github/copilot-instructions.md`. Complementa el prompt maestro y el traspaso vigente (`HANDOFF_V77_PARA_COPILOT.md`). Si hay contradicción, manda la última decisión expresa de Javier.
+> Pega este texto como instrucciones personalizadas de tu IA de desarrollo (agente o espacio de Copilot, proyecto de Claude, GPT…). Si trabajas en un repositorio con GitHub Copilot, guárdalo como `.github/copilot-instructions.md`. Complementa el prompt maestro y el traspaso vigente (`HANDOFF_V77_PARA_COPILOT.md`). Si hay contradicción, manda la última decisión expresa de Javier.
 >
-> El firmware completo va **dentro de cada HTML**: `#sophia-agent-brief` (agente de documentos) y `#sophia-ui-contract` (desarrollo). Léelos antes de cambiar nada.
+> El firmware completo va **dentro de cada HTML**: `#sophia-agent-instructions` (instrucciones cortas para cualquier IA de contenido), `#sophia-agent-brief` (agente de documentos, contrato completo) y `#sophia-ui-contract` (desarrollo). Léelos antes de cambiar nada.
 
 ## Qué es
 SOPHIA es un estudio documental offline. Cada SOP o Quick Card es **un único HTML** con:
@@ -16,8 +16,8 @@ Funciona desde disco en Edge/Chromium sin red. Hay dos perfiles, `sop` y `quick-
 Desde V77, el editor se genera con `sophia/build.py` a partir de `sophia/src`. Desde V79: un módulo por tema (`src/engine/NN-nombre.js`), su aspecto en `src/styles/ui/NN-nombre.css` (mismo número y nombre), y cada módulo empieza con una **ficha** (capa, propósito, qué posee, qué ofrece, qué usa, eventos, reglas, mapa, pruebas). **Lee primero `sophia/ARCHITECTURE.md`** (capas, flujo de un cambio, red de seguridad y recetas) y la ficha del módulo que vas a tocar.
 
 ## Dos trabajos distintos
-1. **Contenido** (agente SOPHIA + skills): solo la zona del documento, y preferiblemente con una **propuesta JSON** `sophia.proposal/1` que una persona aplica con «Apply agent proposal…». Detalles en `#sophia-agent-brief`.
-2. **Editor** (Copilot desarrollador): solo `sophia/src`, editando el módulo responsable **en su sitio**, y después reconstruir y probar. Detalles en `#sophia-ui-contract`.
+1. **Contenido** (cualquier IA: Copilot, Claude, ChatGPT…): solo la zona del documento, y preferiblemente con una **propuesta JSON** `sophia.proposal/1` que una persona aplica con «Apply agent proposal…». Detalles en `#sophia-agent-instructions` y `#sophia-agent-brief`.
+2. **Editor** (IA de desarrollo): solo `sophia/src`, editando el módulo responsable **en su sitio**, y después reconstruir y probar. Detalles en `#sophia-ui-contract`.
 
 Nunca mezcles los dos en el mismo cambio.
 
@@ -41,6 +41,7 @@ Nunca mezcles los dos en el mismo cambio.
 6 bis. **Capas.** CORE → SAFETY → DOCUMENT → FEATURE → SHELL → BOOT. Nada por debajo de SHELL toca la interfaz: pide con `SOPHIA.ask.panel(nombre)` / `SOPHIA.ask.leaveFocus()`. Cualquier global nueva se declara en la ficha (EXPORTS). El lint lo comprueba.
 6 ter. **Neutro respecto a la empresa (V81).** El motor (`sophia/src`) nunca nombra una empresa. Lo que es de la empresa (logo, nombre, plantilla oficial de origen, colores y ajustes de página) va en su **perfil de empresa** (`sophia/brands/<id>`, en cada archivo `#sophia-brand`; `SOPHIA.brand` en el código) y se aplica al construir con `--brand`. Se desarrolla y se prueba con los documentos de referencia neutros de `sophia/samples` («New SOP system declaration»). Nunca se suben al repositorio documentos, logos, perfiles ni claves PID de una empresa real (van en `sophia/brands/local/`, que git ignora). Guía: `sophia/brands/README.md`.
 6 quater. **Idiomas de la interfaz.** El código se escribe en inglés. Cada idioma (es, fr, it, de, pt) es un diccionario `09-lang-xx` con las MISMAS claves; los textos con números usan plantillas `{n}` / `{x}`. Nunca se traduce el documento, el firmware ni el registro.
+6 quinquies. **Instrucciones para la IA de contenido (V82).** `src/docs/agent-instructions.md` es lo que la persona pega una vez en su IA (Comandos › «Instructions for the AI…»). Máximo 8.000 caracteres, el límite de instrucciones de un agente de Copilot (una prueba unitaria lo vigila). Si cambias la gramática, las operaciones de propuesta o las reglas de versión, actualiza a la vez `agent-instructions.md`, `agent-brief.md` y `proposal-schema.json`, y comprueba los ejemplos de `sophia/agent-kit`.
 7. **Guardado:**
    - copia nueva → recibo → verificación **byte a byte** → «Confirm saved»;
    - el guardado reconstruye el archivo desde las piezas originales.
@@ -97,5 +98,6 @@ Entrega con este formato:
   Lo desconocido va como `<span class="tbc">TO BE CONFIRMED</span>`, y la pregunta concreta en un `aside.warning` «Confirmation required:».
 - Usa solo la gramática de `#sophia-agent-brief` §3. Sin estilos en línea, sin base64 y sin reutilizar `data-block-id`.
 - El logo y el nombre de la empresa no son contenido: vienen del perfil de empresa del archivo. No los toques ni escribas el nombre de la empresa en el texto salvo que la fuente lo haga. Así la misma forma de trabajar sirve para cualquier empresa.
-- Entrega una propuesta `sophia.proposal/1` con `expectedText`, basada en el «document map» exportado desde el editor. El contrato exacto va en cada archivo (`#sophia-proposal-schema`); la plantilla de petición y ejemplos válidos e inválidos están en `sophia/agent-kit`.
+- Entrega una propuesta `sophia.proposal/1` con `expectedText`, basada en el mapa del documento (Comandos › «Document map for the AI…»). El contrato exacto va en cada archivo (`#sophia-proposal-schema`); la plantilla de petición, ejemplos válidos e inválidos y un paquete de pruebas (`test-pack/`) están en `sophia/agent-kit`.
+- **Documento nuevo:** lo crea la persona en el editor con «New document from this template…» (V1 Draft, historial propio, secciones con TO BE CONFIRMED). La IA no crea el archivo: rellena el documento nuevo con una propuesta hecha desde SU mapa.
 - Para remitir a otro apartado usa una referencia cruzada `<a class="xref" data-xref="b-…"></a>` (el editor escribe y actualiza el texto), nunca «ver 3.2» escrito a mano.

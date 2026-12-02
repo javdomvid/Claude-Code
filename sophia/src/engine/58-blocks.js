@@ -5,7 +5,7 @@
  *          styles of each profile (style gallery), current style, table of contents.
  * OWNS     SOPHIA.blocks; STYLES per profile (owner decision V).
  * EXPORTS  SOPHIA.blocks {STYLES, applyStyle(name), currentStyle(), currentTop(), move(dir),
- *          insertToc(), refreshToc(user)}
+ *          insertToc(), refreshToc(user), buildToc(nav, root)}
  * USES     SOPHIA.{ids, numbering, qc, tables, bus}, EditorCommands, EditorTransactions, area,
  *          muted, observer, toast
  * LISTENS  content-changed
@@ -141,15 +141,17 @@ SOPHIA.blocks = (() => {
     });
   }
   /* ---------- table of contents (generated block, refreshed automatically) ---------- */
-  function tocItems() {
-    return SOPHIA.numbering.compute().filter(({ h }) => /^H[23]$/.test(h.tagName)).map(({ h, num }) => ({ level: h.tagName === 'H2' ? 1 : 2, text: (num ? num +
+  function tocItems(root = area) {
+    return SOPHIA.numbering.compute(root).filter(({ h }) => /^H[23]$/.test(h.tagName)).map(({ h, num }) => ({ level: h.tagName === 'H2' ? 1 : 2, text: (num ? num +
       ' ' : '') + h.textContent.trim(), id: h.dataset.blockId || '' }));
   }
-  function buildToc(nav) {
+  /** Fills nav[data-sophia-toc] from the headings of `root` (the live document, or a detached
+      copy such as a new document being prepared). */
+  function buildToc(nav, root = area) {
     nav.replaceChildren();
     nav.append(U.el('p', 'toc-title', 'Contents'));
     const ol = U.el('ol', 'toc-list');
-    for (const it of tocItems()) {
+    for (const it of tocItems(root)) {
       const li = U.el('li', 'toc-l' + it.level, it.text);
       if (it.id) li.dataset.target = it.id;
       ol.append(li);
@@ -197,5 +199,5 @@ SOPHIA.blocks = (() => {
     e.preventDefault();
     move(e.key === 'ArrowUp' ? -1 : 1);
   });
-  return { move, applyStyle, currentStyle, STYLES, insertToc, refreshToc, tocIsCurrent, currentTop };
+  return { move, applyStyle, currentStyle, STYLES, insertToc, refreshToc, tocIsCurrent, currentTop, buildToc };
 })();

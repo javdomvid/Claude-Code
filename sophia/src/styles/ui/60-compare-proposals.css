@@ -14,3 +14,17 @@
 .sx-proposal li.is-invalid { background: var(--sx-surface-1); }
 .sx-proposal-note { color: var(--sx-danger); margin: 0 !important; font-size: 12px; }
 .sx-proposal label { margin: 0 !important; display: flex !important; gap: 6px; align-items: center; color: var(--sx-ink) !important; }
+/* "Document map for the AI" / "Instructions for the AI": text to copy + download buttons */
+dialog.legacy-modal textarea.sx-agent-text[readonly] { min-height: 0; font: 12px/1.45 ui-monospace, Consolas, monospace; color: var(--sx-ink-muted); background: var(--sx-surface-1); }
+.sx-agent-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.sx-agent-actions button {
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: var(--sx-r-sm);
+  border: 1px solid var(--sx-outline-strong);
+  background: var(--sx-surface);
+  color: var(--sx-ink);
+  font: 600 13px/1 var(--sx-font);
+  cursor: pointer;
+}
+.sx-agent-actions button:hover { background: var(--sx-surface-1); }

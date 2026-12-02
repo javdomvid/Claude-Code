@@ -4,7 +4,8 @@
  * PURPOSE  The editing surface: which regions are editable, the undo journal with caret
  *          restore, the clean/canonical content used to detect changes, the modal() helper,
  *          A4 / Continuous views, outline + statistics, paste routing and core shortcuts.
- * OWNS     SOPHIA.meta (identity fields by label), SOPHIA.canonical, SOPHIA.stats and the
+ * OWNS     SOPHIA.meta (identity fields by label: identity table + Classification, Eyebrow,
+ *          Tags), SOPHIA.canonical, SOPHIA.stats and the
  *          legacy editing globals listed in EXPORTS.
  * EXPORTS  SOPHIA.meta, SOPHIA.canonical, SOPHIA.stats, setEditable(), cleanContent(),
  *          mergeSheets(root), repaginate(), capture(), stepUndo(dir), modal(title, html, onOk,
@@ -23,14 +24,61 @@
  * TESTS    tests/functional.cjs (undo, views, A4 overflow, paste)
  * ========================================================================== */
 
-/* ---------- identity metadata, read by LABEL (never by row position) ---------- */
+/* ---------- identity metadata, read by LABEL (never by row position) ----------
+ * Fields of table.identity are found by their label cell. Three fields live outside the table
+ * and are addressed by the same names (agent updateMeta, new document): Classification (SOP line
+ * above the table, "Classification: …"), Eyebrow and Tags (Quick Card header). */
 SOPHIA.meta = {
+  EXTRA: { Classification: '.doc-classification:not(.continuation)', Eyebrow: '.qc-hero > .eyebrow', Tags: '.qc-hero .hero-tags' },
   cell(label, root = area) {
     const l = [...root.querySelectorAll('.identity .label')].find((n) => n.textContent.trim().toLowerCase() === String(label).toLowerCase());
     return l ? l.nextElementSibling : null;
   },
+  /** { key, el } for Classification / Eyebrow / Tags when the document has it, else null. */
+  extra(label, root = area) {
+    const key = Object.keys(this.EXTRA).find((k) => k.toLowerCase() === String(label).trim().toLowerCase());
+    const el = key ? root.querySelector(this.EXTRA[key]) : null;
+    return el ? { key, el } : null;
+  },
   get(label, root = area) {
+    const x = this.extra(label, root);
+    if (x?.key === 'Tags') return [...x.el.children].map((s) => s.textContent.trim()).filter(Boolean).join(' · ');
+    if (x?.key === 'Classification') return x.el.textContent.replace(/^[^:]*:/, '').trim();
+    if (x) return x.el.textContent.trim();
     return (this.cell(label, root)?.textContent || '').trim();
+  },
+  /** True when a person or an agent may change this field (never the version cell or the trace row). */
+  editable(label, root = area) {
+    if (this.extra(label, root)) return true;
+    const c = this.cell(label, root);
+    return !!c && !c.hasAttribute('data-version-cell') && !c.closest('[data-trace]');
+  },
+  /** Writes plain text into a field. Callers wrap it in EditorTransactions.run when `root` is the
+      live document. Tags: "A · B · C" (also commas) → one tag per item. */
+  set(label, value, root = area) {
+    const v = String(value ?? '').replace(/\s+/g, ' ').trim();
+    const x = this.extra(label, root);
+    if (x?.key === 'Tags') {
+      x.el.replaceChildren(...v.split(/\s*[·,;|]\s*/).filter(Boolean).map((t) => SOPHIA.util.el('span', '', t)));
+      return true;
+    }
+    if (x?.key === 'Classification') {
+      /* keep the template's own wording of the label ("Classification:", "Clasificación:"…), also on continuation pages */
+      root.querySelectorAll('.doc-classification').forEach((n) => { const l = (n.textContent.match(/^[^:]*:/) || [''])[0]; n.textContent = l ? l + ' ' + v : v; });
+      return true;
+    }
+    if (x) { x.el.textContent = v; return true; }
+    const c = this.cell(label, root);
+    if (!c) return false;
+    c.textContent = v;
+    return true;
+  },
+  /** Every field by label: the identity table (in order) and the extra fields this document has. */
+  fields(root = area) {
+    const out = {};
+    for (const l of root.querySelectorAll('.identity .label')) out[l.textContent.trim()] = (l.nextElementSibling?.textContent || '').trim();
+    for (const k of Object.keys(this.EXTRA)) if (this.extra(k, root)) out[k] = this.get(k, root);
+    return out;
   },
   title(root = area) {
     return this.get('Title', root) || root.querySelector('.qc-hero h1')?.textContent.trim() || data.id || 'Document';
@@ -39,7 +87,7 @@ SOPHIA.meta = {
 
 /* ---------- editable regions ---------- */
 const EDITABLE_SELECTOR = {
-  sop: '.pagecontent, .identity .value:not([data-version-cell])',
+  sop: '.pagecontent, .identity .value:not([data-version-cell]), .doc-classification:not(.continuation)',
   'quick-card': '.pagecontent, .identity .value:not([data-version-cell]), .qc-hero h1, .qc-hero > p, .qc-hero > .eyebrow'
 }[SOPHIA.profile];
 

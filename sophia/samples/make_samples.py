@@ -27,7 +27,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 BRANDS = HERE.parent / "brands"
 DEMO_REGISTRY = {"DEMO": "demo-key-for-tests-only"}  # fictional, not a secret
 DATE = "2026-12-02"
-ENGINE = "V81"
+ENGINE = "V82"
 
 
 # ---------- pictures (Pillow) ----------
@@ -102,10 +102,10 @@ def sop_zone():
         '    <ul><li data-block-id="b-generalli1">Editing requires a declared PID (personal identifier). The PID records authorship; it is not an electronic signature.</li><li data-block-id="b-generalli2">A printed copy shows the document ID, version, status and print date and is uncontrolled once printed.</li><li data-block-id="b-generalli3">Information that is not yet confirmed is marked TO BE CONFIRMED and is resolved before publishing.</li></ul>',
         '    <h2 data-block-id="b-procedure1">PROCEDURES</h2>',
         '    <h3 data-block-id="b-createhd01">Create a new SOP from the template</h3>',
-        '    <ol><li data-block-id="b-createst01">Open the blank template of your profile (SOP or Quick Card) in Edge or Chrome.</li><li data-block-id="b-createst02">Select <b>Edit mode</b> and enter your PID.</li><li data-block-id="b-createst03">Complete the identity table: <b>Title</b> and <b>Document Owner</b>.</li><li data-block-id="b-createst04">Select <b>Save draft</b> to keep the first draft.</li></ol>',
+        '    <ol><li data-block-id="b-createst01">Open an SOP or Quick Card of the organization that serves as the template, in Edge or Chrome.</li><li data-block-id="b-createst02">Select <b>Commands</b> › <b>New document from this template</b>.</li><li data-block-id="b-createst03">Enter the document ID, the <b>Title</b> and the <b>Document Owner</b>.</li><li data-block-id="b-createst04">Select <b>Create</b>: SOPHIA offers the new file, V1 Draft with its own history.</li><li data-block-id="b-createst05">Open the new file to write it, by hand or with the AI agent.</li></ol>',
         '    <h3 data-block-id="b-agenthd001">Write with the AI agent</h3>',
         '    <p data-block-id="b-agentpa001">The agent never edits the file. It returns a proposal that a person reviews and applies; every applied proposal is recorded in the history.</p>',
-        '    <ol><li data-block-id="b-agentst001">Select <b>Commands</b> and then <b>Export document map</b>.</li><li data-block-id="b-agentst002">Give the document map and the source material to the agent.</li><li data-block-id="b-agentst003">Select <b>Apply agent proposal</b>, review each operation and apply the ones you keep.</li></ol>',
+        '    <ol><li data-block-id="b-agentst001">Give the <b>Instructions for the AI</b> once to the AI assistant you use.</li><li data-block-id="b-agentst002">Give the <b>Document map for the AI</b>, the source material and your request to the assistant.</li><li data-block-id="b-agentst003">Select <b>Apply agent proposal</b> and paste the whole answer of the assistant.</li><li data-block-id="b-agentst004">Review each operation and apply the ones you keep.</li></ol>',
         '    <figure data-block-id="b-flowfig001"><img alt="Document life cycle: Draft, then Published (+0.01), then Big Validation (next major)" data-asset="sampleflow01"><figcaption>Document life cycle in SOPHIA (illustration).</figcaption></figure>',
         '    <aside class="warning" data-block-id="b-agentwarn1"><b>Confirmation required:</b> confirm which source material may be shared with the AI assistant.</aside>',
         '    <h3 data-block-id="b-publishd01">Review and publish</h3>',
@@ -117,7 +117,7 @@ def sop_zone():
         '    <h2 data-block-id="b-reviewhd01">REVIEW POINTS AND SOURCE</h2>',
         '    <ul><li data-block-id="b-reviewli01">Confirm the approval route of the organization.</li><li data-block-id="b-reviewli02">Confirm the retention period of printed copies.</li></ul>',
         '    <p data-block-id="b-reviewpa01">Report errors in this declaration to the document owner.</p>',
-        f'    <p class="source-note" data-block-id="b-sourcenot1">Source: SOPHIA reference documentation (agent brief and developer contract), engine {ENGINE}.</p>',
+        '    <p class="source-note" data-block-id="b-sourcenot1">Source: SOPHIA reference documentation (agent brief, instructions for the AI and developer contract).</p>',
         '  </div>',
         '  <div class="pagefoot"><span class="page-number">1</span></div>',
         '</section>',
@@ -141,15 +141,15 @@ def qc_zone():
         '  <div class="pagecontent">',
         '    <aside class="warning" data-block-id="b-qcdraft001"><b>DRAFT · FOR REVIEW</b><br>Company-neutral reference quick card of the SOP system.</aside>',
         '    <h2 data-block-id="b-qccreate01">CREATE</h2>',
-        '    <div class="cards"><section><h3 data-block-id="b-qccard0001">Start from the template</h3><p data-block-id="b-qccardtx01">Open the blank SOP or Quick Card template and select <b>Edit mode</b>.</p></section><section><h3 data-block-id="b-qccard0002">Declare your PID</h3><p data-block-id="b-qccardtx02">Your PID records who wrote each revision. It is not a signature.</p></section></div>',
+        '    <div class="cards"><section><h3 data-block-id="b-qccard0001">Start from the template</h3><p data-block-id="b-qccardtx01">Open an SOP or Quick Card that serves as the template and select <b>New document from this template</b>.</p></section><section><h3 data-block-id="b-qccard0002">Declare your PID</h3><p data-block-id="b-qccardtx02">Your PID records who wrote each revision. It is not a signature.</p></section></div>',
         '    <table data-block-id="b-qcdecide01"><tbody><tr><th>Situation</th><th>Next action</th></tr><tr><td>Work in progress</td><td>Save draft: the version stays the same.</td></tr><tr><td>Approved small change</td><td>Publish &amp; save: the version adds 0.01.</td></tr></tbody></table>',
         '    <h2 data-block-id="b-qcwrite001">WRITE</h2>',
         '    <p data-block-id="b-qcwritep01">Keep one action per step and write interface labels in <b>bold</b>.</p>',
-        '    <div class="cards"><section><h3 data-block-id="b-qccard0003">Use the agent</h3><ul><li data-block-id="b-qcagent001">Export the document map</li><li data-block-id="b-qcagent002">Give it to the agent with the source</li><li data-block-id="b-qcagent003">Apply the operations you keep</li></ul></section><section class="pending"><h3 data-block-id="b-qccard0004">AI use policy</h3><p data-block-id="b-qccardtx04">Which sources may be shared with the AI assistant is to be confirmed.</p></section></div>',
+        '    <div class="cards"><section><h3 data-block-id="b-qccard0003">Use the agent</h3><ul><li data-block-id="b-qcagent001">Give the AI its instructions once</li><li data-block-id="b-qcagent002">Give it the document map and the source</li><li data-block-id="b-qcagent003">Paste its answer and apply what you keep</li></ul></section><section class="pending"><h3 data-block-id="b-qccard0004">AI use policy</h3><p data-block-id="b-qccardtx04">Which sources may be shared with the AI assistant is to be confirmed.</p></section></div>',
         '    <h2 data-block-id="b-qcpublish1">PUBLISH</h2>',
         '    <table data-block-id="b-qcsavetb01"><tbody><tr><th>Action</th><th>Effect</th></tr><tr><td>Save draft</td><td>Version unchanged.</td></tr><tr><td>Publish &amp; save</td><td>Version +0.01.</td></tr><tr><td>Big Validation</td><td>Next major version (.00).</td></tr></tbody></table>',
         '    <p data-block-id="b-qcreport01">Report errors to the document owner.</p>',
-        f'    <p class="source-note" data-block-id="b-qcsource01">Source: SOPHIA reference documentation, engine {ENGINE}.</p>',
+        '    <p class="source-note" data-block-id="b-qcsource01">Source: SOPHIA reference documentation.</p>',
         '  </div>',
         '  <div class="pagefoot"><span class="page-number">1</span></div>',
         '</section>',

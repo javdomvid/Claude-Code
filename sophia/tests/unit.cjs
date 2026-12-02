@@ -67,6 +67,33 @@ const file = path.resolve(process.argv[2] || '');
     } else {
       check('no company profile: the logo stays an image of the document', logos.every((i) => i.complete && i.naturalWidth > 0));
     }
+    // agent answers (V82): the proposal is found inside the whole answer of any AI
+    const P = SOPHIA.proposals, prop = { schema: 'sophia.proposal/1', documentId: data.id, operations: [{ op: 'updateMeta', field: 'Title', value: 'X' }] };
+    const pj = JSON.stringify(prop), parsed = [
+      P.parse(pj), P.parse('Here it is:\n```json\n' + JSON.stringify(prop, null, 2) + '\n```\nThen save it as {draft}.'),
+      P.parse('Answer {1}: ' + pj + ' and {2}.'), P.parse(pj.replace(']}', '],}').replace(/"schema"/, '\u201cschema\u201d')),
+      P.parse('```json\n' + pj + '\n```\n```json\n' + pj.replace('"X"', '"Y"') + '\n```')];
+    let none = false; try { P.parse('No JSON here {at all}.'); } catch { none = true; }
+    check('agent answers: proposal found in a whole AI answer (fences, prose, braces, commas, quotes)', parsed.every((r) => r.proposal.operations[0].field === 'Title') && parsed[4].more === 1 && parsed[0].more === 0 && none, parsed.map((r) => r.more));
+    const mt = SOPHIA.proposals.mapText(), mo = JSON.parse(mt), dm = SOPHIA.proposals.documentMap();
+    check('document map text: valid JSON, one block per line', mo.schema === 'sophia.document-map/1' && mo.blocks.length === dm.blocks.length && mt.split('\n').filter((l) => /^ {2}\{"id":"b-/.test(l)).length === dm.blocks.length, { blocks: dm.blocks.length, chars: mt.length });
+    // header fields (V82): identity labels + Classification (SOP) or Eyebrow / Tags (Quick Card)
+    const fields = Object.keys(SOPHIA.meta.fields()), qc = SOPHIA.profile === 'quick-card';
+    check('header fields: identity + ' + (qc ? 'Eyebrow, Tags' : 'Classification') + '; version fields never editable', fields.includes('Title') && (qc ? fields.includes('Tags') && fields.includes('Eyebrow') : fields.includes('Classification')) &&
+      SOPHIA.meta.editable('Title') && !SOPHIA.meta.editable('Document Version') && !SOPHIA.meta.editable('Big Validation'), fields);
+    // new document from this template (V82, decision R): fresh record, new IDs, the open document untouched
+    const canonNew = SOPHIA.canonical(), oldIds = new Set(SOPHIA.ids.blocks().map((n) => n.dataset.blockId));
+    const made = SOPHIA.newDocument.build({ id: 'TEST-NEW-001', title: 'Test document', pid: 'TESTPID', structure: 'sections', owner: 'Owner' });
+    const newIds = [...made.root.querySelectorAll('[data-block-id]')].map((n) => n.dataset.blockId), h2 = [...made.root.querySelectorAll('.pagecontent > h2')];
+    const extra = Object.keys(made.record).filter((k) => !SOPHIA.newDocument.RECORD_KEEP.includes(k) && !['id', 'status', 'documentVersion', 'documentType', 'createdFrom', 'revisions', 'comments', 'events'].includes(k));
+    check('new document: V1 Draft, one "Created" revision, new IDs, a placeholder under every section, template unchanged',
+      made.record.id === 'TEST-NEW-001' && made.record.documentVersion === '1' && made.record.status === 'Draft' && made.record.revisions.length === 1 && made.record.revisions[0].mode === 'Created' &&
+      !made.record.comments.length && !extra.length && newIds.length > 3 && new Set(newIds).size === newIds.length && newIds.every((i) => !oldIds.has(i)) &&
+      h2.length > 1 && h2.every((h) => h.nextElementSibling?.textContent === 'TO BE CONFIRMED') && SOPHIA.meta.get('Title', made.root) === 'Test document' && SOPHIA.canonical() === canonNew,
+      { extra, ids: newIds.length, h2: h2.length });
+    // instructions for any AI: embedded, short enough for a Copilot agent (8,000 characters)
+    const ins = SOPHIA.proposals.instructions();
+    check('instructions for the AI embedded (≤ 8,000 characters)', ins.length > 2000 && ins.length <= 8000 && /sophia\.proposal\/1/.test(ins), ins.length);
     // layers: lower layers ask the interface through SOPHIA.ask
     check('layers: SOPHIA.ask available', typeof SOPHIA.ask.panel === 'function' && typeof SOPHIA.ask.leaveFocus === 'function');
     // nothing runtime inside the document zone

@@ -1,4 +1,4 @@
-# SOPHIA V81 · Developer contract (firmware for Copilot / GPT)
+# SOPHIA V82 · Developer contract (firmware for the developer AI: Copilot, Claude, GPT…)
 
 Use this when you change the EDITOR (not a document). It is embedded in every file
 (`#sophia-ui-contract`) and lives in the repository as `sophia/src/docs/ui-contract.md`.
@@ -46,7 +46,7 @@ head styles: `fonts` (DM Sans, OFL) · `tokens` · `paper` (profile sheet + pape
 (name order) · `print` (last).
 body: zone markers + `main#document[data-sophia-zone=document]` · `#record` · `#sophia-pid-registry` ·
 `#sophia-brand` (company profile, when the file was built for a company) ·
-`script[data-sophia-doc]` (agent-brief, ui-contract, changelog, proposal-schema) · `script[data-sophia-module]` in name order.
+`script[data-sophia-doc]` (agent-brief, agent-instructions, ui-contract, changelog, proposal-schema) · `script[data-sophia-module]` in name order.
 The saved file is rebuilt from these pristine parts (a quine): what you put in a module is what
 every saved copy carries.
 
@@ -63,8 +63,9 @@ operations · `80-profile-qc` Quick Card cards.
 FEATURE · `16-media` images · `21-structure` · `22-history` History Studio · `24-find` find &
 replace panel · `28-tables` Table Studio · `32-layout-studio` · `34-library` · `36-checks` · `37-writing` writing checks ·
 `38-print` Print Studio · `40-table-resize` · `42-table-flow` · `50-persist` saving, receipt,
-serializer, migration, base version · `55-review` comments, TBC, checklist ·
-`60-compare-proposals` compare, agent proposals, document map · `62-docx` Word in/out.
+serializer, migration, base version · `52-new-document` new document from this template ·
+`55-review` comments, TBC, checklist · `60-compare-proposals` compare, agent proposals (whole AI
+answers), document map, instructions for the AI · `62-docx` Word in/out.
 SHELL · `70-command-registry` `SOPHIA.commands` · `71-ui-kit` buttons, icons, menus, prefs ·
 `72-command-list` core commands · `73-view` zoom, focus, canvas, View panel · `74-appbar` ·
 `75-omnibox` (SHEET) · `76-main-panel` (MAIN) · `77-edit-panel` (RIBBON) · `78-side-panel`
@@ -101,7 +102,8 @@ The style gallery offers only `SOPHIA.blocks.STYLES` of each profile: no free st
 ## 6. Data
 Record (`#record`, format `sophia/77`): `id`, `status`, `documentVersion`, `revisions[]`
 (`version`, `draft`, `date`, `editorPID`, `mode`, `status`, `reason`, `engine`, `snapshot`),
-`events[]` (session-start, proposal-applied, base-version, …), `comments[]`, `settings.autoNumber`,
+`events[]` (created, session-start, proposal-applied, base-version, …), `comments[]`, `settings.autoNumber`,
+`createdFrom` (documents made with *New document from this template*: template ID, version, structure),
 `assets{KEY: dataURI}` (images stored once; snapshots use `sophia-asset:KEY`).
 Never edit `#record` by hand; the save path writes it.
 Versions: Save draft keeps the number · Publish & save +0.01 · Big Validation next major .00 ·
@@ -111,5 +113,6 @@ base version (`SOPHIA.persist.setBaseVersion`) only before the first publish.
 - E: PID keys are a local convenience lock (visible in the file). How keys are stored, added
   and changed is still to be decided.
 - F: integrity fingerprint of revisions (detect edits made outside SOPHIA).
-- W: rehearsal of the agent flow with the owner's Copilot (document map → proposal → apply).
-- V4 (suggestion mode / track changes) and R (new document from template) not decided.
+- W: rehearsal of the agent flow with the owner's AI assistant (instructions → document map →
+  answer → apply), with the test pack in `sophia/agent-kit/test-pack`.
+- V4 (suggestion mode / track changes) not decided. (R, new document from template: done in V82.)

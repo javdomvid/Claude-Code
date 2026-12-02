@@ -1,5 +1,33 @@
 # SOPHIA changelog
 
+## V82 (2026-12-02) — new document from this template; agent flow for any AI assistant
+Same file format (`sophia/77`); older files open and work unchanged.
+- **New document from this template** (owner decision R; `52-new-document`, *Commands › New
+  document from this template…*, Output tile *New*): writes a NEW file from the open one — new
+  document ID, title, owner (Quick Card: header tags), same company profile, logo and PID list.
+  Content: the main sections (recommended) or every heading, each followed by a TO BE CONFIRMED
+  paragraph, or a full copy. The new record starts at V1 Draft with one revision "Created", an
+  event `created` and `createdFrom`; every block gets a new ID (cross-references follow). It is
+  offered through the save receipt; the open document never changes.
+- **Any AI assistant** (Copilot, Claude, ChatGPT, Gemini…): short *instructions for the AI*
+  embedded in every file (`#sophia-agent-instructions`, ≈ 6,000 characters, within Copilot's
+  8,000 for agent instructions) — *Commands › Instructions for the AI…* (copy or .txt).
+  *Document map for the AI…* replaces the .json export: copy, .txt or .json, one block per line.
+- *Apply agent proposal…* accepts the **whole answer** of the AI: the JSON is found inside it
+  (```json block or copied without fences, text around it, trailing commas, curly quotes); several
+  proposals in one answer are applied one after the other.
+- `updateMeta` also changes **Classification** (SOP, now editable in place) and the Quick Card
+  **Eyebrow** and **Tags** (`SOPHIA.meta`); the document map lists them in `meta`.
+- `tools/validate-proposal.cjs` also reads a whole AI answer saved as text. Agent kit for any
+  assistant, two new examples and a **test pack** (fictional source notes with gaps, a
+  contradiction and a hidden instruction; Spanish test script).
+- Small fixes: radio buttons in dialogs (cross-reference dialog included) no longer stretch;
+  TO BE CONFIRMED marks are readable in the Quick Card header; the receipt of a copy says
+  "Confirm to finish" (nothing is recorded in the open document).
+- Reference documents describe the new flow (one action per step: no writing-check warnings).
+- Verified: unit 26/26 and functional 56/56 on the reference documents (with any company
+  profile); the owner's real documents 55/55.
+
 ## V81 (2026-12-02) — company-neutral system: company profiles and neutral reference documents
 Same file format (`sophia/77`); older files open and work unchanged.
 - **Company profile** (`#sophia-brand`, `SOPHIA.brand`): company name, logo, origin of the company

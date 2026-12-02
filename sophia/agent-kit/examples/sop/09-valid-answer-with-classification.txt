@@ -1,0 +1,36 @@
+Here is the proposal for SOP-SYS-001.
+
+```json
+{
+  "schema": "sophia.proposal/1",
+  "proposalId": "SOP-SYS-001-2026-12-02-f",
+  "documentId": "SOP-SYS-001",
+  "baseDocumentVersion": "1",
+  "author": "SOPHIA agent (assistant)",
+  "intent": "Classify the declaration as confidential and say how to report errors",
+  "operations": [
+    {
+      "op": "updateMeta",
+      "field": "Classification",
+      "expectedValue": "Internal",
+      "value": "Confidential",
+      "reason": "Asked by the person"
+    },
+    {
+      "op": "replaceBlock",
+      "targetBlockId": "b-reviewpa01",
+      "expectedText": "Report errors in this declaration to the document owner.",
+      "html": "<p>Report errors in this declaration to the document owner with a comment on the block concerned (<b>Comments</b>).</p>",
+      "reason": "Say how to report an error",
+      "source": "Request of the person"
+    }
+  ]
+}
+```
+
+What I changed:
+- Classification: Internal → Confidential, as you asked.
+- 5. REVIEW POINTS AND SOURCE: the last paragraph now says how to report an error.
+
+Still TO BE CONFIRMED: nothing new.
+How to save: Save draft (the document has never been published).

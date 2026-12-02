@@ -54,7 +54,7 @@ SOPHIA.ui.kit = (() => {
     keyboard: 'M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10', history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
     edit: 'M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z', save: 'M5 3h11l3 3v15H5zM8 3v5h7V3M8 21v-7h8v7', publish: 'M12 16V4M7 9l5-5 5 5M5 20h14',
     big: 'M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.6l-4.9 2.6.9-5.5-4-3.9 5.5-.8z', download: 'M12 4v12M7 11l5 5 5-5M5 20h14',
-    recover: 'M20 7H9a5 5 0 0 0 0 10h6M20 7l-4-4M20 7l-4 4', discard: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', upgrade: 'M4 14v6h16v-6M12 15V3M8 7l4-4 4 4',
+    recover: 'M20 7H9a5 5 0 0 0 0 10h6M20 7l-4-4M20 7l-4 4', discard: 'M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3', upgrade: 'M4 14v6h16v-6M12 15V3M8 7l4-4 4 4', newdoc: 'M14 3H6v18h12V7zM14 3v4h4M12 11v6M9 14h6',
     focus: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', view: 'M3 4h8v16H3zM13 4h8v16h-8z',
     canvas: 'M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z', commands: 'M9 6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3z',
     sidebar: 'M3 4h18v16H3zM9 4v16', ribbon: 'M3 5h18v6H3zM6 8h2M10 8h2M14 8h2M3 15h18M3 19h12', print: 'M6 9V3h12v6M6 18H4v-7h16v7h-2M6 14h12v7H6z',

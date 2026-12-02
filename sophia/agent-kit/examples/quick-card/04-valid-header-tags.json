@@ -1,0 +1,24 @@
+{
+  "schema": "sophia.proposal/1",
+  "proposalId": "QC-SYS-001-2026-12-02-d",
+  "documentId": "QC-SYS-001",
+  "baseDocumentVersion": "1",
+  "author": "SOPHIA agent (assistant)",
+  "intent": "Align the header with the three sections of the card",
+  "operations": [
+    {
+      "op": "updateMeta",
+      "field": "Eyebrow",
+      "expectedValue": "SOP SYSTEM · QUICK CARD",
+      "value": "SOP SYSTEM · AUTHORS AND REVIEWERS",
+      "reason": "Says who the card is for"
+    },
+    {
+      "op": "updateMeta",
+      "field": "Tags",
+      "expectedValue": "CREATE · WRITE · REVIEW · PUBLISH",
+      "value": "CREATE · WRITE · PUBLISH",
+      "reason": "The card has three sections; review is part of PUBLISH"
+    }
+  ]
+}

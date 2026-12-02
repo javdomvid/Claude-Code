@@ -1,7 +1,9 @@
 /* SOPHIA · validate an agent proposal against a document, without changing anything.
  *
- *   node sophia/tools/validate-proposal.cjs <document.html> <proposal.json> [--expect valid|invalid]
+ *   node sophia/tools/validate-proposal.cjs <document.html> <proposal.json | answer.txt> [--expect valid|invalid]
  *
+ * The second file is the proposal JSON, or the whole answer of an AI saved as text (V82+ documents
+ * find the proposal inside it, like Apply agent proposal does).
  * 1. Checks the JSON against the proposal schema embedded in the document
  *    (#sophia-proposal-schema, source: sophia/src/docs/proposal-schema.json).
  * 2. Opens the document in Chromium and asks the editor itself (SOPHIA.proposals.validate):
@@ -55,10 +57,9 @@ function check(schema, root, value, where, errors) {
 
 (async () => {
   const file = path.resolve(docArg);
-  let proposal;
-  try { proposal = JSON.parse(fs.readFileSync(propArg, 'utf8')); } catch (e) {
-    return finish(false, ['not valid JSON: ' + e.message]);
-  }
+  const text = fs.readFileSync(propArg, 'utf8');
+  let proposal = null, jsonError = '';
+  try { proposal = JSON.parse(text); } catch (e) { jsonError = e.message; }
   const { chromium } = require('playwright');
   const b = await chromium.launch();
   const p = await b.newPage();
@@ -66,6 +67,15 @@ function check(schema, root, value, where, errors) {
   p.on('pageerror', (e) => pageErrors.push(e.message));
   await p.goto('file://' + file);
   await p.waitForFunction(() => document.documentElement.dataset.sophiaReady === 'true');
+  if (!proposal) { // not plain JSON: the whole answer of an AI? (the editor finds the proposal inside it)
+    const found = await p.evaluate((t) => {
+      if (typeof SOPHIA.proposals.parse !== 'function') return { error: 'this document cannot read AI answers (built before V82)' };
+      try { return SOPHIA.proposals.parse(t); } catch (e) { return { error: e.message }; }
+    }, text);
+    if (found.error) { await b.close(); return finish(false, ['not valid JSON (' + jsonError + ') and ' + found.error]); }
+    proposal = found.proposal;
+    if (found.more) console.log('  note     ' + found.more + ' more proposal(s) in this file: only the first one is checked');
+  }
   const schemaText = await p.evaluate(() => document.getElementById('sophia-proposal-schema')?.textContent || '');
   const schemaErrors = [];
   if (schemaText) check(JSON.parse(schemaText), JSON.parse(schemaText), proposal, 'proposal', schemaErrors);

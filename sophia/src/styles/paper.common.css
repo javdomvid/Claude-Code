@@ -20,9 +20,11 @@
   border-radius: 2px;
   padding: 0 1px;
 }
+.qc-hero .tbc { color: #3d2c00; } /* the hero text is light: dark ink on the pale mark */
 ::highlight(sophia-comment) { background-color: #ece1ff; }
 @media print {
   .pagecontent .tbc, .qc-hero .tbc { background: none; box-shadow: none; text-decoration: underline dotted #9a5b00; text-underline-offset: 2px; }
+  .qc-hero .tbc { color: inherit; }
   ::highlight(sophia-comment) { background-color: transparent; }
 }
 

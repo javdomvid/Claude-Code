@@ -4,7 +4,8 @@
  * from the page and never printed), and checks: interface, ribbon Full/Mini/Hide,
  * undo, comments, TBC, block moves, TOC, numbering, proposals, Save draft →
  * verified receipt → reopen, Publish (+0.01), Big Validation (next major),
- * publish without changes, .docx round trip, print shell and PDF. Exit 1 on FAIL. */
+ * publish without changes, .docx round trip, print shell and PDF, base version, and
+ * a new document from this template filled by an AI answer. Exit 1 on FAIL. */
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), os = require('os');
 const file = path.resolve(process.argv[2] || '');
@@ -388,6 +389,65 @@ async function save(p, mode, reason, verify = true) {
   });
   ok(!bv.bad && bv.ok && bv.v === '3' && bv.cell === 'V3' && chip === 'V3' && bv.ev === 'base-version' && bv.dirty && bvProp.next === '3.01' && bvProp.norm === '3.05', 'base version before the first publish: V1 → V3, recorded, next publish V3.01', { ...bv, chip, ...bvProp });
   await q.close();
+
+  // new document from this template (owner decision R): dialog → receipt → the new file opens as
+  // V1 Draft with its own history; the whole answer of an AI fills a placeholder; first draft saved
+  const t = await open(ctx, file);
+  await startEditing(t);
+  const tCanon = await t.evaluate(() => SOPHIA.canonical());
+  const qcDoc = await t.evaluate(() => SOPHIA.profile === 'quick-card');
+  const newId = qcDoc ? 'QC-TEST-002' : 'SOP-TEST-002';
+  await t.evaluate(() => SOPHIA.commands.run('newDocument'));
+  await t.waitForSelector('.sx-newdoc');
+  await t.fill('#ndId', newId);
+  await t.fill('#ndTitle', 'Periodic review of documents');
+  await t.fill('#ndOwner', 'Quality Lead');
+  if (qcDoc) await t.fill('#ndTags', 'Review · Retirement');
+  await t.screenshot({ path: path.join(out, 'new-document-dialog.png') });
+  await t.click('dialog.legacy-modal .primary');
+  await t.waitForSelector('dialog.save-receipt');
+  const [ndl] = await Promise.all([t.waitForEvent('download'), t.click('dialog.save-receipt [data-download]')]);
+  const ndPath = path.join(out, ndl.suggestedFilename());
+  await ndl.saveAs(ndPath);
+  await t.click('dialog.save-receipt [data-confirm]');
+  await t.waitForTimeout(300);
+  const tAfter = await t.evaluate((c) => ({ same: SOPHIA.canonical() === c, v: data.documentVersion, dirty: EditorSession.get().dirty }), tCanon);
+  ok(path.basename(ndPath) === newId + '_V1_New.html' && tAfter.same && !tAfter.dirty, 'new document from this template: file offered, the template does not change', { name: path.basename(ndPath), ...tAfter });
+  ok(t.errors.length === 0, 'no errors while creating a new document', t.errors);
+  await t.close();
+  const n = await open(ctx, ndPath);
+  const ns = await n.evaluate(() => {
+    const ids = [...document.querySelectorAll('#document [data-block-id]')].map((x) => x.dataset.blockId);
+    return { id: data.id, v: data.documentVersion, status: data.status, revs: data.revisions.map((r) => r.mode).join(), events: data.events.map((e) => e.type).join(), from: data.createdFrom?.documentId, comments: data.comments.length,
+      title: SOPHIA.meta.get('Title'), owner: SOPHIA.meta.get('Document Owner'), tags: SOPHIA.meta.get('Tags'), h1: document.querySelector('.qc-hero h1')?.textContent ?? null, unique: new Set(ids).size === ids.length,
+      placeholders: document.querySelectorAll('#document .pagecontent > p > .tbc:only-child').length, h2: document.querySelectorAll('#document .pagecontent > h2').length, dirty: EditorSession.get().dirty, pending: !!SOPHIA.migration.pending,
+      imgs: [...document.querySelectorAll('#document img')].every((i) => i.complete && i.naturalWidth > 0), pids: Object.keys(localPIDKeys).length };
+  });
+  ok(ns.id === newId && ns.v === '1' && ns.status === 'Draft' && ns.revs === 'Created' && ns.events === 'created' && !ns.comments && ns.unique && !ns.dirty && !ns.pending && ns.imgs && ns.pids > 0 &&
+    ns.title === 'Periodic review of documents' && ns.owner === 'Quality Lead' && ns.h2 > 1 && ns.placeholders >= ns.h2 && (!qcDoc || (ns.h1 === ns.title && ns.tags === 'Review · Retirement')),
+    'the new file: V1 Draft, history starts at "Created", sections with TO BE CONFIRMED, logo and PID list kept', ns);
+  await startEditing(n);
+  const nmap = await n.evaluate(() => SOPHIA.proposals.documentMap());
+  const ph = nmap.blocks.find((x) => x.tag === 'p' && x.text === 'TO BE CONFIRMED');
+  const field = qcDoc ? 'Eyebrow' : 'Classification', value = qcDoc ? 'QUALITY · QUICK CARD' : 'Confidential';
+  const answer = 'Here is the proposal for the first section.\n\n```json\n' + JSON.stringify({ schema: 'sophia.proposal/1', proposalId: newId + '-test-a', documentId: nmap.documentId, baseDocumentVersion: nmap.documentVersion,
+    author: 'SOPHIA agent (test)', intent: 'Fill the first section', operations: [
+      { op: 'replaceBlock', targetBlockId: ph.id, expectedText: 'TO BE CONFIRMED', html: '<p>Every document is reviewed periodically.</p><ul><li>Review interval: <span class="tbc">TO BE CONFIRMED</span>.</li></ul>', reason: 'source notes', source: 'test notes' },
+      { op: 'updateMeta', field, expectedValue: nmap.meta[field], value, reason: 'test' }] }, null, 2) + '\n```\n\nStill TO BE CONFIRMED: the review interval.';
+  await n.evaluate(() => SOPHIA.proposals.open());
+  await n.fill('#propText', answer);
+  await n.dispatchEvent('#propText', 'change');
+  const npv = await n.evaluate(() => ({ items: document.querySelectorAll('.sx-proposal li').length, invalid: document.querySelectorAll('.sx-proposal li.is-invalid').length }));
+  await n.click('dialog.legacy-modal .primary');
+  await n.waitForTimeout(300);
+  const npa = await n.evaluate(([id, f]) => ({ text: document.querySelector('[data-block-id="' + id + '"]')?.textContent, list: !!document.querySelector('[data-block-id="' + id + '"] + ul'), meta: SOPHIA.meta.get(f), ev: data.events.at(-1).type }), [ph.id, field]);
+  ok(nmap.meta.Title === 'Periodic review of documents' && npv.items === 2 && !npv.invalid && npa.text === 'Every document is reviewed periodically.' && npa.list && npa.meta === value && npa.ev === 'proposal-applied',
+    'the whole answer of the AI fills a placeholder and a header field (' + field + ')', { npv, npa });
+  const nd = await save(n, 'Draft', 'Automated test · first draft of the new document');
+  const nr = await n.evaluate(() => ({ v: data.documentVersion, revs: data.revisions.map((r) => r.mode + '@' + r.version) }));
+  ok(nr.v === '1' && nr.revs.length === 2 && nr.revs[0] === 'Created@1' && /^Save draft@1/.test(nr.revs[1]), 'the new document saves its first draft (V1)', { ...nr, file: nd.name });
+  ok(n.errors.length === 0, 'no errors in the new document', n.errors);
+  await n.close();
 
   console.log(fails ? fails + ' FAIL' : 'ALL PASS', '· outputs in', out);
   await b.close();

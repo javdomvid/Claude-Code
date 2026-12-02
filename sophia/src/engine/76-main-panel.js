@@ -28,16 +28,16 @@ SOPHIA.ui.mainPanel = (() => {
     { name: 'Review', tone: 'review', items: ['versions', 'compare', 'comments', 'checks'] },
     { name: 'Assets', tone: 'assets', items: ['imageLibrary', 'tableStudio', 'importDocx'] },
     { name: 'Save & publish', tone: 'save', items: ['edit', 'saveDraft', 'publish', 'bigValidation', 'discard'] },
-    { name: 'Output', tone: 'output', items: ['print', 'downloadCopy', 'exportDocx'] },
-    { name: 'Agent', tone: 'agent', items: ['brief', 'exportMap', 'applyProposal'] }
+    { name: 'Output', tone: 'output', items: ['print', 'downloadCopy', 'exportDocx', 'newDocument'] },
+    { name: 'Agent', tone: 'agent', items: ['exportMap', 'applyProposal'] } // instructions: in the map dialog and the Commands
   ];
   const MAIN_SHORT = {
     outline: 'Outline', find: 'Find', structure: 'Structure', layoutStudio: 'Layout', versions: 'Changes',
     compare: 'Compare', comments: 'Comments', checks: 'Checks', imageLibrary: 'Images',
     tableStudio: 'Tables', importDocx: 'Import .docx', edit: 'Edit mode', saveDraft: 'Save draft',
     publish: 'Publish & save', bigValidation: 'Big Validation', discard: 'Discard', print: 'Print',
-    downloadCopy: 'Download', exportDocx: 'Word copy', brief: 'Brief', exportMap: 'Map',
-    applyProposal: 'Proposal'
+    downloadCopy: 'Download', exportDocx: 'Word copy', newDocument: 'New',
+    brief: 'Brief', exportMap: 'Map', applyProposal: 'Proposal'
   };
   const mainEl = runtime(U.el('div', 'sx-main'));
   mainEl.setAttribute('role', 'toolbar');

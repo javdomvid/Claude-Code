@@ -2,6 +2,7 @@
  *
  *   node sophia/tools/snapshot.cjs <built.html> <out.json>          take a snapshot
  *   node sophia/tools/snapshot.cjs --diff <before.json> <after.json> compare two snapshots
+ *                                       (25 lines per state; SOPHIA_DIFF_LINES=n shows more)
  *
  * WHY: when you MOVE code or CSS (split a module, reorder a stylesheet, rename a file)
  * the interface must look and behave exactly the same. This tool opens the file in
@@ -65,6 +66,10 @@ const STATES = [
   ['studio-table', async (p) => { await edit(p); await caret(p, '#document .pagecontent table:not(.identity) td'); await p.evaluate(() => EditorCommands.tableAction('')); }],
   ['studio-paragraph', async (p) => { await edit(p); await caret(p, '#document .pagecontent p'); await p.evaluate(() => EditorCommands.paragraphDialog()); }],
   ['studio-proposal', async (p) => { await edit(p); await p.evaluate(() => SOPHIA.proposals.open()); }],
+  ['studio-ai-instructions', async (p) => p.evaluate(() => SOPHIA.commands.run('aiInstructions'))],
+  ['studio-document-map', async (p) => p.evaluate(() => SOPHIA.commands.run('exportMap'))],
+  ['studio-new-document', async (p) => p.evaluate(() => SOPHIA.commands.run('newDocument'))],
+  ['studio-new-document-editing', async (p) => { await edit(p); await p.evaluate(() => SOPHIA.commands.run('newDocument')); }],
   ['studio-table-flow', async (p) => { await edit(p); await p.evaluate(() => SOPHIA.profile === 'quick-card' && TableFlow.open()); }],
   ['studio-save', async (p) => { await edit(p); await p.evaluate(() => EditorTransactions.run('snapshot edit', () => document.querySelector('#document .pagecontent p').append(' x'))); await p.waitForTimeout(300); await p.evaluate(() => exportPID('Draft')); await p.waitForTimeout(300); }],
   ['studio-language', async (p) => { await p.evaluate(() => SOPHIA.i18n.set('es')); await p.waitForTimeout(300); }],
@@ -191,7 +196,8 @@ function diff(aFile, bFile) {
     if (lines.length) {
       total += lines.length;
       console.log('[' + state + '] ' + lines.length + ' difference(s)');
-      console.log(lines.slice(0, 25).join('\n') + (lines.length > 25 ? '\n  … ' + (lines.length - 25) + ' more' : ''));
+      const max = Number(process.env.SOPHIA_DIFF_LINES) || 25; // SOPHIA_DIFF_LINES=100000 prints every line
+      console.log(lines.slice(0, max).join('\n') + (lines.length > max ? '\n  … ' + (lines.length - max) + ' more' : ''));
     }
   }
   console.log(total ? total + ' difference(s) in total' : 'IDENTICAL · ' + Object.keys(A.states).length + ' states');

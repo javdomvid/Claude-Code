@@ -1,5 +1,7 @@
 # Traspaso V77 «super» → Copilot
 
+> **Versión actual: V82** (sección 10). Las secciones 1–4 describen la base V77 y se conservan como historia; lo vigente para la IA de desarrollo está en `copilot-instructions.md` y, dentro de cada HTML, en `#sophia-ui-contract`.
+
 **Base vigente: SOPHIA V77.1** (`SOP_Editor_V77.1_SOPHIA.html`, `Quick_Card_Editor_V77.1_SOPHIA.html`).
 V77.1 = V77 + revisión del responsable (sección 5). El formato de archivo es el mismo (`sophia/77`).
 V77 ya no es V76 con parches: se ha **reconstruido desde código fuente legible** (`sophia/src`).
@@ -161,3 +163,22 @@ Mismo formato de archivo (`sophia/77`); los archivos anteriores siguen funcionan
 - **Perfiles:** `neutral` (logo genérico, por defecto) y `example` (empresa ficticia, para probar el cambio de empresa). Los de empresas reales van en `sophia/brands/local/` (git lo ignora) o se sacan de uno de sus archivos: `--brand <archivo.html>`; sus PID con `--pids-from <archivo.html>`.
 - **Para Copilot (agente de documentos):** el logo y el nombre de la empresa no son contenido; trabaja igual para cualquier empresa. **Para Copilot (desarrollo):** nada de empresa en `sophia/src`; guía en `sophia/brands/README.md` y receta «Adapt SOPHIA to a new company» en `sophia/ARCHITECTURE.md`.
 - Comprobado: tus documentos reales tal cual (49/49), con su propio perfil aplicado (50/50), y los de referencia con el perfil de dsm-firmenich (50/50).
+
+## 10. V82 — cualquier IA, documento nuevo desde plantilla y paquete de pruebas del agente (2 dic 2026)
+Mismo formato de archivo (`sophia/77`); los archivos anteriores siguen funcionando igual.
+
+| Punto | Qué hay ahora |
+|---|---|
+| **R · Nuevo documento desde esta plantilla** | Comandos › «New document from this template…» (y «New» en el mosaico *Output* del panel principal). Pide ID, título, responsable (y etiquetas en la Quick Card) y el contenido: secciones principales con un párrafo TO BE CONFIRMED (recomendado), todos los títulos o una copia completa. Escribe un archivo nuevo (`<ID>_V1_New.html`): V1 Draft, historial propio (revisión «Created», evento `created`, `createdFrom` con el ID y la versión de la plantilla), IDs de bloque nuevos, mismo perfil de empresa y lista de PID. La plantilla no cambia. Módulo `52-new-document`. |
+| **Instrucciones para cualquier IA** | `#sophia-agent-instructions` (fuente `src/docs/agent-instructions.md`, unos 6.000 caracteres; el límite de instrucciones de un agente de Copilot es 8.000 y una prueba unitaria lo vigila). Comandos › «Instructions for the AI…»: copiar o descargar `.txt`. Sirve igual para Copilot, Claude, ChatGPT, Gemini… El contrato completo sigue en `#sophia-agent-brief`. |
+| **Mapa del documento para la IA** | Comandos › «Document map for the AI…» (o *Agent › Map*): copiar, `.txt` o `.json`, un bloque por línea. El diálogo enlaza las instrucciones. |
+| **Respuestas enteras** | «Apply agent proposal…» acepta la respuesta completa de la IA (texto + bloque ```json, con o sin las marcas); si trae varias propuestas, aplica la primera y avisa. `tools/validate-proposal.cjs` también lee una respuesta guardada como `.txt`. |
+| **Cabecera** | `updateMeta` admite también *Classification*, *Eyebrow* y *Tags* (Quick Card). |
+| **Paquete de pruebas** | `sophia/agent-kit/test-pack`: notas de origen ficticias para SOP-SYS-002 (con huecos, una contradicción y una instrucción trampa) y un guion de 7 escenarios con lo esperado y una tabla de resultados. |
+| **Arreglos** | Texto del recibo al guardar una copia; contraste de TO BE CONFIRMED en la cabecera de la Quick Card; botones de opción en los diálogos. |
+
+- **Para la IA de contenido:** pegar las instrucciones una vez; en cada petición, mapa + fuente + petición; la persona pega la respuesta entera en «Apply agent proposal…». Un documento nuevo lo crea la persona en el editor; la IA lo rellena desde el mapa del documento nuevo.
+- **Para la IA de desarrollo:** si cambia la gramática, las operaciones o las reglas de versión, actualizar a la vez `agent-instructions.md`, `agent-brief.md` y `proposal-schema.json` (regla 6 quinquies de `copilot-instructions.md`).
+- Comprobado: documentos de referencia (unitarias 26/26, funcionales 56/56), tus documentos reales tal cual (55/55) y con su propio perfil (56/56); un documento nuevo creado desde tu SOP real conserva logo, perfil y lista de PID.
+
+Pendiente de decisión del responsable: **W**, **E**, **F**, **V4** y los puntos **3**, **6** y **8**.

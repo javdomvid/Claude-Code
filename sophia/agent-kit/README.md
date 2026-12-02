@@ -1,45 +1,72 @@
-# SOPHIA agent kit — proposals that apply cleanly
+# SOPHIA agent kit — any AI assistant, proposals that apply cleanly
 
-> **Para el responsable (ES):** este kit es lo que necesita Copilot para cambiar el contenido de
-> un SOP o una Quick Card sin tocar el archivo. Flujo: en el editor, *Comandos › Export document
-> map (.json)* → pegas en Copilot la petición de la sección 2 junto con el mapa → Copilot
-> devuelve una propuesta JSON → en el editor, *Comandos › Apply agent proposal…* → revisas cada
-> operación y aplicas. Nada cambia hasta que tú aplicas, y Ctrl+Z lo deshace.
+> **Para el responsable (ES):** funciona con cualquier IA (Copilot, Claude, ChatGPT, Gemini…).
+> 1. **Una sola vez por IA:** en el editor, *Comandos › Instrucciones para la IA…* → *Copiar* y
+>    pégalas en las instrucciones de tu agente de Copilot (caben: unos 6.000 de los 8.000
+>    caracteres permitidos), de tu proyecto de Claude, de tu GPT o de tu Gem — o como primer
+>    mensaje de un chat normal.
+> 2. **Cada vez:** *Comandos › Mapa del documento para la IA…* → *Copiar* (o descarga el .txt) y
+>    dáselo a la IA con tu petición y el material de origen.
+> 3. La IA responde con una propuesta. En el editor, *Comandos › Aplicar propuesta del agente…* →
+>    pega **la respuesta completa** (SOPHIA encuentra el JSON dentro) → revisas cada operación y
+>    aplicas. Nada cambia hasta que tú aplicas, y Ctrl+Z lo deshace.
+> 4. **Documento nuevo:** primero *Comandos › Nuevo documento desde esta plantilla…* (en el
+>    documento que hace de plantilla); abre el archivo nuevo y repite los pasos 2 y 3 en él.
+>
+> Usa la IA que tu empresa permita para sus documentos: el mapa lleva el texto del documento.
+> Nunca le des claves de PID.
 
-This kit is for the **document agent** (Copilot / GPT writing or revising SOP and Quick Card
-content). The agent never edits the HTML file: it returns a small JSON *proposal* that a person
-previews and applies in the editor. Full rules: the agent brief embedded in every file
-(`#sophia-agent-brief`); the JSON contract: `#sophia-proposal-schema`
-(source `sophia/src/docs/proposal-schema.json`).
+This kit is for the **document agent**: any AI assistant that writes or revises SOP and Quick
+Card content. The assistant never edits the HTML file: it returns a small JSON *proposal* that a
+person previews and applies in the editor. Every SOPHIA file (V82+) carries what the assistant
+needs:
 
-## 1. What you receive and what you return
+| In the file | Command | What it is |
+|---|---|---|
+| `#sophia-agent-instructions` | *Commands › Instructions for the AI…* | the short instructions for any AI (≈ 6,000 characters; source `sophia/src/docs/agent-instructions.md`). The same for every document and every company. |
+| — | *Commands › Document map for the AI…* | the document map (`sophia.document-map/1`): document ID, version, header fields and every block with its `id`, `tag`, `num` and `text`. Copy, `.txt` or `.json`. |
+| `#sophia-agent-brief` | *Commands › Agent brief (firmware)* | the full contract behind the instructions (for agents that work on the file itself). |
+| `#sophia-proposal-schema` | — | the JSON Schema of a proposal (source `sophia/src/docs/proposal-schema.json`). |
 
-| You receive | You return |
+## 1. Set up the assistant once
+
+Copy the instructions from the editor (*Instructions for the AI… › Copy* or *Download .txt*) and
+put them where your assistant keeps standing instructions:
+
+| Assistant | Where |
 |---|---|
-| the **document map** (`sophia.document-map/1`): document ID, version, identity fields and every block with its `id`, `tag`, `num` and `text` | one **proposal** (`sophia.proposal/1`) with a list of operations |
-| the person's request and, ideally, the source (manual, job aid…) | a short answer in plain words: what you changed and why, what stays TO BE CONFIRMED, and how to save (see agent brief §5) |
+| Microsoft 365 Copilot | an agent (Copilot Chat › *Create agent* / Agent Builder) › *Instructions* (limit 8,000 characters: the SOPHIA instructions fit). Without an agent: paste them as the first message of the chat. |
+| Claude | a Project › *Project instructions* (or the first message of a chat) |
+| ChatGPT | a custom GPT › *Instructions* (or the first message of a chat) |
+| Gemini | a Gem › *Instructions* (or the first message of a chat) |
+| any other | its system / custom instructions, or the first message of a chat |
 
-Operations: `replaceBlock` · `insertAfter` · `deleteBlock` · `updateMeta` · `setBaseVersion`.
+When SOPHIA changes version, copy the instructions again from a file of the new version.
 
-## 2. Request to paste into Copilot (fill the brackets)
+## 2. Every request
+
+Give the assistant three things — the instructions tell it what to do with them:
 
 ```
-You are the SOPHIA document agent. Follow the SOPHIA agent brief (attached or embedded in the
-file as #sophia-agent-brief) and return ONLY a JSON proposal that validates against
-sophia.proposal/1 (#sophia-proposal-schema), followed by a short explanation.
-
-Document map: [paste the exported .json]
-Source material: [paste or attach the source, or say "none"]
-Request: [what you want, e.g. "add the missing step to check the delivery note"]
-Version: [only when CREATING a document: "it is V3 in the quality system" — otherwise leave empty]
-
-Rules: use the block IDs and exact texts from the map in targetBlockId / expectedText; new
-blocks have no data-block-id; no typed heading numbers; unknown facts as
-<span class="tbc">TO BE CONFIRMED</span>; procedures as ol > li, one action per step,
-interface labels in <b>bold</b>; no style, script, images or base64.
+DOCUMENT MAP: [paste the map, or attach the .txt / .json]
+SOURCE: [paste or attach the source material — or "none"]
+REQUEST: [what you want, e.g. "fill the new SOP from these notes", "add the missing step to
+check the delivery note", "make the Quick Card from this SOP"]
+VERSION: [only when CREATING a document that already has a version elsewhere, e.g. "it is V3
+in the quality system" — otherwise leave it out]
 ```
 
-## 3. Examples (they are checked automatically against the sample documents)
+The assistant answers with one proposal in a ```json block and a short explanation (what changed,
+what stays TO BE CONFIRMED and the question to ask, how to save). In the editor, *Apply agent
+proposal…* accepts the **whole answer** (with or without the ``` fences, text before and after):
+it finds the JSON, shows every operation with its check, and applies the ones you keep.
+
+**A new document** starts in the editor, not in the AI: *New document from this template…* writes a
+new file (V1 Draft, its own history, the template's sections each with a TO BE CONFIRMED
+paragraph). Open it, take ITS map, and ask the assistant to fill it from the source. Long
+documents: one proposal per section is fine (the instructions explain it).
+
+## 3. Examples (checked automatically against the reference documents)
 
 `examples/sop/` targets `sophia/samples/sample-sop.html` (SOP-SYS-001 "New SOP system
 declaration"), `examples/quick-card/` targets `sophia/samples/sample-quick-card.html`
@@ -56,23 +83,27 @@ accepted (`valid`) or refused (`invalid`):
 | `sop/06-invalid-text-changed.json` | refused: the block text no longer matches `expectedText` |
 | `sop/07-invalid-wrong-document.json` | refused: proposal made for another document |
 | `sop/08-invalid-unknown-block-and-version-field.json` | refused: invented block ID; `Document Version` is written by the editor |
+| `sop/09-valid-answer-with-classification.txt` | the whole answer of an AI (text + ```json block) with `updateMeta` on `Classification` |
 | `quick-card/01-valid-confirm-pending-card.json` | replace the text of a pending card |
 | `quick-card/02-valid-add-cards.json` | add a `div.cards` block with two cards |
 | `quick-card/03-invalid-wrong-document.json` | refused: SOP proposal sent to the Quick Card |
+| `quick-card/04-valid-header-tags.json` | `updateMeta` on the Quick Card header `Tags` and `Eyebrow` |
 
 The documents are company-neutral; the same proposals apply whatever company profile the file
-was built with (the logo and company name are not content).
+was built with (the logo and company name are not content). A test pack for trying an assistant
+end to end (fictional source notes, scenarios and expected results) is in `test-pack/`.
 
 ## 4. Check a proposal before applying it
 
 ```bash
-node sophia/tools/validate-proposal.cjs <document.html> <proposal.json>
+node sophia/tools/validate-proposal.cjs <document.html> <proposal.json | answer.txt>
 ```
 
 It checks the JSON against the schema, then asks the editor itself whether every operation
 can be applied (right document, block found, expected text unchanged, allowed markup) and
-lists any markup the editor would drop. The editor runs the same checks when a person opens
-*Apply agent proposal…*, so a proposal that validates here applies there.
+lists any markup the editor would drop. It also reads the whole answer of an AI saved as text.
+The editor runs the same checks when a person opens *Apply agent proposal…*, so a proposal that
+validates here applies there.
 
 ## 5. Common mistakes
 
@@ -83,3 +114,6 @@ lists any markup the editor would drop. The editor runs the same checks when a p
   `setBaseVersion` and only when creating.
 - Sending `<img>`, `style`, `class` names that are not in the grammar → dropped by the editor
   (the validator tells you which).
+- Two operations on the same block in one proposal, or a second proposal made from an old map
+  after the first was applied → *expected text does not match*. Take a fresh map, or make the
+  proposals target different blocks.

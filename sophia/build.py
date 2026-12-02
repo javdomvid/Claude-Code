@@ -34,7 +34,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent
 SRC = ROOT / "src"
-ENGINE = "V81"
+ENGINE = "V82"
 
 
 def fail(msg):
@@ -229,6 +229,7 @@ def build(input_path, output_path, brand_spec=None, pids_from=None):
         if "</style" in css.lower():
             fail(f"style {name} contains '</style'")
     docs = [("agent-brief", "sophia-agent-brief", "docs/agent-brief.md"),
+            ("agent-instructions", "sophia-agent-instructions", "docs/agent-instructions.md"),
             ("ui-contract", "sophia-ui-contract", "docs/ui-contract.md"),
             ("changelog", "sophia-changelog", "docs/changelog.md"),
             ("proposal-schema", "sophia-proposal-schema", "docs/proposal-schema.json")]

@@ -1,0 +1,16 @@
+/* ============================================================================
+ * SOPHIA · styles/ui/52-new-document.css
+ * What:  "New document from this template" dialog (fields in two columns, structure choice)
+ * Owner: engine/52-new-document.js
+ * Rules: interface only (never select page content here: that is paper.*.css);
+ *        colours from tokens.css when possible; after any change run
+ *        tools/snapshot.cjs before/after (see docs/ARCHITECTURE.md §5).
+ * ========================================================================== */
+.sx-newdoc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.sx-newdoc fieldset { margin: 8px 0 12px; padding: 8px 12px 4px; border: 1px solid var(--sx-outline); border-radius: var(--sx-r-md); }
+.sx-newdoc legend { padding: 0 6px; font: 600 12px/1.3 var(--sx-font); color: var(--sx-ink-muted); }
+.sx-newdoc fieldset label.check { margin: 6px 0; align-items: center; }
+.sx-newdoc input[type=radio] { margin: 0; accent-color: var(--sx-primary); }
+@media (max-width: 560px) {
+  .sx-newdoc-grid { grid-template-columns: 1fr; }
+}
