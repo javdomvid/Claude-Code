@@ -24,6 +24,8 @@ What it checks (E = error, stops the build · W = warning, fix when you touch th
       family sheet) and starts with its header
   E8  every interface language module (09-lang-xx) only translates strings, has the same
       keys as the Spanish reference, no empty translation and the same {n}/{x} placeholders
+  E9  an <option> with words in it has a value="…" attribute: without one its value IS its
+      text, and the interface language changes that text (a filter would stop matching)
   W1  a SOPHIA.x the module uses is not mentioned in its USES line
   W2  a bus event the module emits / listens to is not in its EMITS / LISTENS line
   W3  module longer than 2000 lines (split it along its MAP sections)
@@ -181,6 +183,10 @@ def main():
         for hit in re.finditer(r"https?://([\w.-]+)", text):
             if not hit.group(1).endswith(URL_OK):
                 err("E6", f"{name}:{text.count(chr(10), 0, hit.start()) + 1}", f"external URL {hit.group(0)} (the file must work offline)")
+        # E9 — <option>Text</option> without value: translating the text would change its value
+        for hit in re.finditer(r"<option(?![^>]*\bvalue=)[^>]*>([^<]*[A-Za-z][^<]*)</option>", text):
+            err("E9", f"{name}:{text.count(chr(10), 0, hit.start()) + 1}",
+                f"<option>{hit.group(1)}</option> needs value=\"…\" (the interface language translates its text)")
         low = text.lower()
         if "</script" in low or "<!--" in low:
             err("E6", name, "contains '</script' or '<!--' — write '\\x3c/script>' instead")

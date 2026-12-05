@@ -158,7 +158,7 @@ Step by step:
 
 | Step | Command | Catches |
 |---|---|---|
-| 1. Architecture check | `python3 sophia/tools/lint.py` (also runs inside `build.py`) | hidden globals, layer violations, unknown bus events or command ids, network use, missing translations, module stylesheet without module |
+| 1. Architecture check | `python3 sophia/tools/lint.py` (also runs inside `build.py`) | hidden globals, layer violations, unknown bus events or command ids, network use, missing translations, module stylesheet without module, `<option>` without a value |
 | 2. Build | `python3 sophia/build.py <document.html> <out.html>` then `node sophia/tools/finalize.cjs <out.html> <final.html>` | broken assembly, forbidden text in modules |
 | 3. Unit checks | `node sophia/tests/unit.cjs <final.html>` (5 s) | versions, sanitizer, IDs, numbering, commands, languages, writing checks, AI answers, document map, header fields, new document, size of the AI instructions, PBKDF2 (pure JS = WebCrypto = published vectors), fingerprints-only registry, the file for the AI without PID/keys/history, answers with pictures |
 | 4. Functional test | `node sophia/tests/functional.cjs <final.html>` (2–3 min) | the whole editor: edit, undo, panels, studios, save, reopen, publish, print, .docx, base version, new document filled by an AI answer, the AI dialog and its file, an answer with pictures dropped on the window, "Edited with AI", the PID keys dialog (add, change, remove, errors), no key in any output |
@@ -197,7 +197,9 @@ only the differences you intended.
   `09-lang-xx.js`. Texts with numbers use templates: `"{n} open comment(s).": "{n} …"`.
 - New language: copy `09-lang-es.js` to `09-lang-xx.js`, change the code and name, translate
   the values; add the code to `ORDER` in `08-i18n` for its place in the menu.
-- Containers that show document text get `translate="no"`.
+- Containers that show document text get `translate="no"`; so does document or AI text shown
+  inside a dialog (its own element; the label around it stays translatable). One sentence per
+  element when a line joins several. An `<option>` with words needs `value="…"` (lint E9).
 
 ### Add a writing check
 One entry in `RULES` in `37-writing` (`id`, English `title`, `test(ctx)` returning `{ node, detail }`),
@@ -251,6 +253,8 @@ IDENTICAL; then the functional test.
 - call the interface from CORE/SAFETY/DOCUMENT/FEATURE (lint E3);
 - change the document outside `EditorTransactions.run`, or write `#record` by hand;
 - use the network, CDNs, `eval`, external fonts or images (lint E6);
+- write an `<option>` with words but without `value="…"` (lint E9: the interface language would
+  change its value);
 - write the closing-script sequence or an HTML comment opener inside a module (write `'\x3c/script>'`);
 - put anything after `style[data-sophia="print"]`;
 - print, log or copy PID keys, or write one into a file (the registry keeps fingerprints only), the

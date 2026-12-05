@@ -7,8 +7,10 @@
  * EXPORTS  TableStudio {open}
  * USES     EditorCommands, EditorSession, EditorTransactions, area, cleanContent, toast,
  *          SOPHIA.brand (company colours for cell fill)
- * RULES    The document changes only on Apply (one undo step). Quick operations live in
- *          64-table-tools; this studio is for the rest.
+ * RULES    - The document changes only on Apply (one undo step). Quick operations live in
+ *            64-table-tools; this studio is for the rest.
+ *          - Text of the document shown here (table names, preview cells, removed content,
+ *            company colour names) is translate="no"; labels around it are interface texts.
  * TESTS    tools/snapshot.cjs studio-table
  * ========================================================================== */
 /* V26: detached table draft, safe text/layout preview, explicit transaction commit.
@@ -22,6 +24,15 @@ window.TableStudio = (() => {
     if (text !== undefined) n.textContent = text;
     return n;
   };
+  /* text of the document, shown as it is in every interface language */
+  const asIs = (tag, text) => {
+    const n = make(tag, text);
+    n.setAttribute("translate", "no");
+    return n;
+  };
+  /* a table named by its caption or its first row (cells joined by " · ") */
+  const tableLabel = (t) =>
+    (t.caption?.textContent.trim() || [...(t.rows[0]?.cells || [])].map((c) => c.textContent.trim()).filter(Boolean).join(" · ")).replace(/\s+/g, " ").slice(0, 75);
   function eligible(t) {
     return (
       !!t &&
@@ -98,9 +109,9 @@ window.TableStudio = (() => {
         '</label></div><button type="button" data-stage-layout>Stage table layout</button><h3>Cell formatting</h3>' +
         '<div class="ts26-fields"><label>Apply to<select data-scope><option value="cell">Selected cell</option>' +
         '<option value="row">Selected row</option><option value="column">Selected column</option><option value="all">All cells</option>' +
-        '</select></label><label>Text alignment<select data-text><option value="">Keep current</option><option>left</option>' +
-        '<option>center</option><option>right</option><option>justify</option></select></label><label>Vertical alignment<select data-vertical>' +
-        '<option value="">Keep current</option><option>top</option><option>middle</option><option>bottom</option>' +
+        '</select></label><label>Text alignment<select data-text><option value="">Keep current</option><option value="left">Left</option>' +
+        '<option value="center">Centre</option><option value="right">Right</option><option value="justify">Justify</option></select></label><label>Vertical alignment<select data-vertical>' +
+        '<option value="">Keep current</option><option value="top">Top</option><option value="middle">Middle</option><option value="bottom">Bottom</option>' +
         '</select></label><label>Padding (px) · blank keeps current<input data-padding type="number" min="0" max="32" step="1">' +
         '</label><label>Border<select data-border><option value="">Keep current</option><option value="0">None</option>' +
         '<option value="1">1 px</option><option value="2">2 px</option></select></label><label>Cell fill<select data-fill>' +
@@ -122,9 +133,9 @@ window.TableStudio = (() => {
     const q = (x) => d.querySelector("[data-" + x + "]");
     /* company colours from the company profile (#sophia-brand palette) join the neutral fills */
     for (const c of SOPHIA.brand?.palette || [])
-      if (c && /^#[0-9a-f]{3,8}$/i.test(c.color) && !q("fill").querySelector('option[value="' + c.color + '"]')) q("fill").append(new Option(String(c.name || c.color), c.color));
+      if (c && /^#[0-9a-f]{3,8}$/i.test(c.color) && !q("fill").querySelector('option[value="' + c.color + '"]')) { const o = new Option(String(c.name || c.color), c.color); o.setAttribute("translate", "no"); q("fill").append(o); }
     available.forEach((t, i) => {
-      const o = make("option", "Table " + (i + 1) + " · " + t.textContent.trim().slice(0, 75));
+      const label = tableLabel(t), o = make("option", "Table " + (i + 1) + (label ? " · " + label : ""));
       o.value = String(i);
       q("table").append(o);
     });
@@ -190,7 +201,7 @@ window.TableStudio = (() => {
         const result = fn();
         if (result === false) return;
         if (draft.outerHTML !== before.outerHTML) {
-          ops.push(label);
+          ops.push(typeof label === "string" ? { label } : label);
           destructive = destructive || remove;
           q("confirm").checked = false;
         }
@@ -242,6 +253,7 @@ window.TableStudio = (() => {
             : "";
       stage(
         {
+          label: {
           rowBefore: "Insert row above",
           row: "Insert row below",
           columnBefore: "Insert column before",
@@ -250,7 +262,9 @@ window.TableStudio = (() => {
           deleteColumn: "Delete column",
           header: "Toggle selected row header cells",
           equal: "Equalise column widths",
-        }[action] + (removed ? " · removed: " + removed : ""),
+          }[action],
+          removed: removed.replace(/\s+/g, " ").trim().slice(0, 200),
+        },
         () => {
           if (["column", "columnBefore", "deleteColumn", "equal"].includes(action))
             draft.querySelector(":scope > colgroup[data-v425-cols]")?.remove();
@@ -330,12 +344,13 @@ window.TableStudio = (() => {
         }
       }
       copyStyles(draft, t);
-      if (draft.caption) t.append(make("caption", draft.caption.textContent));
+      if (draft.caption) t.append(asIs("caption", draft.caption.textContent));
       const body = make("tbody");
       rows(draft).forEach((row, ri) => {
         const tr = make("tr");
         [...row.cells].forEach((cell, ci) => {
-          const td = make(cell.tagName.toLowerCase(), cell.textContent || "—");
+          const td = make(cell.tagName.toLowerCase());
+          td.append(asIs("span", cell.textContent || "—"));
           td.colSpan = cell.colSpan;
           td.rowSpan = cell.rowSpan;
           copyStyles(cell, td);
@@ -395,16 +410,18 @@ window.TableStudio = (() => {
           ? "New rows and columns are blank. Column insertion/deletion clears old column-width overrides. New cells require ID inspection in Document structure."
           : "Merged or irregular cells: row/column changes are protected; layout and direct cell formatting remain available.";
       q("operations").replaceChildren();
-      for (const op of ops) q("operations").append(make("li", op));
-      if (!ops.length) q("operations").append(make("li", "No changes staged."));
-      q("status").textContent =
-        rs.length +
-        " rows · " +
-        cells(draft).length +
-        " cells · " +
-        ops.length +
-        " staged operation(s). " +
-        (changed() ? "Not applied to the document." : "Document unchanged.");
+      for (const op of ops) {
+        const li = make("li");
+        li.append(make("span", op.label));
+        if (op.removed) li.append(" · ", make("span", "Removed:"), " ", asIs("span", op.removed));
+        q("operations").append(li);
+      }
+      if (!ops.length) { const li = make("li", "No changes staged."); li.dataset.empty = ""; q("operations").append(li); }
+      q("status").replaceChildren(
+        make("span", rs.length + " rows · " + cells(draft).length + " cells · " + ops.length + " staged operation(s)."),
+        " ",
+        make("span", changed() ? "Not applied to the document." : "Document unchanged."),
+      );
       q("delete-confirm").hidden = !destructive;
       q("apply").disabled = !editable || invalid || !changed();
       q("reset").disabled = !changed();

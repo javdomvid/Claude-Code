@@ -8,10 +8,13 @@
  *          selection frame and drop guide (style: styles/ui/16-media.css).
  * EXPORTS  EditorMedia {open, replace, remove, studio, render, select, layout, align, …}
  * USES     EditorSession, EditorTransactions, area, capture, selectedImage, toast,
- *          SOPHIA.{ask, assets}
+ *          SOPHIA.{ask, assets, i18n}
  * RULES    - Images are stored once in the record (SOPHIA.assets); the document keeps
  *            <img data-asset="KEY">. Never put base64 in the document zone.
  *          - Every change is one EditorTransactions.run step.
+ *          - Interface languages: a caption, file name or alt text shown in a tool is data
+ *            (own element with translate="no", or the hole {x} of a dictionary template such
+ *            as "{n}. {x} · embedded"); the labels around it stay translatable.
  * MAP      selection & tickets: valid, remember, ticket, current, destination, image ·
  *          figure layout: ensureFigure, layout, wrap, align · delete: remove ·
  *          import: importTools, decode, insertFigures, stage, open, replace ·
@@ -451,6 +454,7 @@ window.EditorMedia = (() => {
             Math.ceil(asset.size / 1024) +
             " KB",
         );
+        info.setAttribute("translate", "no"); /* file name and sizes */
         card.append(preview, info);
         importTools(asset, card, preview, info);
         if (!replacement) {
@@ -679,7 +683,8 @@ window.EditorMedia = (() => {
       list.replaceChildren();
       options.forEach((n, i) => {
         let label = locationText(n);
-        if (label.toLowerCase().includes(text)) {
+        /* the person reads (and types) the label in the interface language: search both */
+        if ((label + "\n" + (SOPHIA.i18n?.tr(label) || "")).toLowerCase().includes(text)) {
           let o = make("option", label);
           o.value = i;
           list.append(o);
@@ -1016,7 +1021,7 @@ window.EditorMedia = (() => {
       `</label><label>Text gap (px)<input data-gap type="number" min="0" max="160" step="1" value="18" required>` +
       `</label><label>Alternative text<input data-alt type="text"></label><label>Caption<textarea data-caption rows="3">` +
       `</textarea></label></section><section class="studio-preview"><strong>LAYOUT PREVIEW</strong><p>Illustrative text, not your document content.</p>` +
-      `<div data-canvas><figure data-figure><img data-preview alt="Layout preview"><figcaption data-preview-caption>` +
+      `<div data-canvas><figure data-figure><img data-preview alt="Layout preview"><figcaption data-preview-caption translate="no">` +
       `</figcaption></figure><p>Example paragraph showing how the image sits within the text area. The caption stays attached to the image.</p>` +
       `<p>Change width, alignment and spacing to compare the layout before applying it to your document.</p>` +
       `<p>Original image pixels are retained. This preview does not compress or crop your image.</p></div><p data-dimensions role="status">` +
@@ -1203,7 +1208,7 @@ window.EditorMedia = (() => {
     let grid = make("div");
     grid.className = "media-placement-grid";
     [
-      ["Layout Studio...", studio],
+      ["Image Layout Studio…", studio],
       ["Move up", () => stepMove(-1)],
       ["Move down", () => stepMove(1)],
       ["Move to…", moveDialog],

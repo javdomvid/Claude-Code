@@ -139,18 +139,26 @@ const file = path.resolve(process.argv[2] || '');
     const res = await SOPHIA.proposals.inspect(answer);
     const fromFile = await SOPHIA.proposals.inspect({ ...answer, assets: undefined, operations: [answer.operations[0]] }, { 'figure-1.png': png });
     const reportOnly = await SOPHIA.proposals.inspect({ schema: 'sophia.proposal/1', documentId: data.id, report: 'Only a report.', operations: [] });
-    const ok = res.operations.map((c) => c.ok);
-    check('answers (V83): picture from "assets" or a separate file, missing picture named, never inside a list item; comment and report kept',
+    // a picture written straight into the operation: decoded too, so a base64 cut off by the AI is refused (short message)
+    const inline = await SOPHIA.proposals.inspect({ schema: 'sophia.proposal/1', documentId: data.id, operations: [
+      { op: 'insertImage', targetBlockId: para.id, asset: png, caption: 'Inline' }, { op: 'insertImage', targetBlockId: para.id, asset: png.slice(0, 60), caption: 'Cut off' }] });
+    const ok = res.operations.map((c) => c.ok), cut = inline.operations[1] || {};
+    check('answers (V83): picture from "assets", a separate file or the operation; missing or cut-off picture refused, never inside a list item; comment and report kept',
       !res.error && ok[0] === true && ok[1] === false && res.operations[1].missing === 'missing.png' && ok[2] === true && (!item || ok[3] === false) &&
-      res.report === 'Unit test report.' && !fromFile.error && fromFile.operations[0].ok && !reportOnly.error && reportOnly.report === 'Only a report.' && SOPHIA.canonical() === canon,
-      { ok, error: res.error, file: fromFile.operations[0]?.note, reportOnly: reportOnly.error });
+      res.report === 'Unit test report.' && !fromFile.error && fromFile.operations[0].ok && !reportOnly.error && reportOnly.report === 'Only a report.' &&
+      inline.operations[0]?.ok === true && cut.ok === false && /could not be read/.test(cut.note) && cut.note.length < 120 && SOPHIA.canonical() === canon,
+      { ok, error: res.error, file: fromFile.operations[0]?.note, reportOnly: reportOnly.error, inline: inline.operations.map((c) => c.ok), cut: String(cut.note).slice(0, 120) });
     // V83 interface texts are translated (templates included)
     const L = SOPHIA.i18n;
     L.set('es');
     const es = [L.tr('Work with AI…'), L.tr('Images the answer needs: a.png'), L.tr('PID NEW1 added. Save to keep the change.'), L.tr('V1.02 · AB12 · 2026-12-05 · AI'),
       L.tr('Your key has fewer than 10 characters. For better protection, change it in Commands › PID keys…'),
       L.tr('Could not upgrade: This is not a SOPHIA document.'), L.tr('Loaded old.html. Start editing and save a draft to write it as a V83 file.'),
-      L.tr('Imported 3 block(s) and 2 image(s) from a.docx. Ctrl+Z undoes it.'), L.tr('Editing as Review'), L.tr('Could not upgrade: Unexpected end.')];
+      L.tr('Imported 3 block(s) and 2 image(s) from a.docx. Ctrl+Z undoes it.'), L.tr('Editing as Review'), L.tr('Could not upgrade: Unexpected end.'),
+      // V83 review: a name holding "$&" or "$'" goes in as it is; notes and messages of the studios
+      L.tr("Loaded a$&b$'.html. Start editing and save a draft to write it as a V83 file."), L.tr('Block b-1 not found in this document.'),
+      L.tr('Image “a.png”: it could not be read as an image.'), L.tr('The file could not be prepared. Your session is unchanged. Disk full.'),
+      L.tr('Reason for change: Not recorded'), L.tr('{x} × {y} px · Not embedded'.replace('{x}', '640').replace('{y}', '480'))];
     L.set('en');
     check('languages: V83 texts and templates translated', es[0] === 'Trabajar con IA…' && es[1] === 'Imágenes que necesita la respuesta: a.png' &&
       es[2] === 'PID NEW1 añadido. Guarda para conservar el cambio.' && es[3] === 'V1.02 · AB12 · 2026-12-05 · IA' &&
@@ -160,7 +168,11 @@ const file = path.resolve(process.argv[2] || '');
       es[6] === 'old.html cargado. Empieza a editar y guarda un borrador para escribirlo como archivo V83.' &&
       es[7] === '3 bloque(s) y 2 imagen(es) importados de a.docx. Ctrl+Z lo deshace.' &&
       // data in a hole is never translated, even a word that is an interface text; an unknown sentence stays English
-      es[8] === 'Editando como Review' && es[9] === 'No se pudo actualizar: Unexpected end.', es);
+      es[8] === 'Editando como Review' && es[9] === 'No se pudo actualizar: Unexpected end.' &&
+      es[10] === "a$&b$'.html cargado. Empieza a editar y guarda un borrador para escribirlo como archivo V83." &&
+      es[11] === 'El bloque b-1 no está en este documento.' && es[12] === 'Imagen «a.png»: no se pudo leer como imagen.' &&
+      es[13] === 'No se pudo preparar el archivo. Tu sesión no ha cambiado. Disk full.' &&
+      es[14] === 'Motivo del cambio: no registrado' && es[15] === '640 × 480 px · No incrustada', es);
     return out;
   })));
   let fails = 0;

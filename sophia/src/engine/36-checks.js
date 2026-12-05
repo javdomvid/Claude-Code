@@ -2,12 +2,16 @@
  * SOPHIA · 36-checks                                   layer: FEATURE
  * ----------------------------------------------------------------------------
  * PURPOSE  Document checks (advisory): unresolved properties and text, empty cells, images
- *          without alt text, oversized blocks, structure… Also feeds the pre-publish checklist.
+ *          without alt text, oversized blocks, structure… (The pre-publish checklist is
+ *          SOPHIA.checklist in 55-review.)
  * OWNS     DocumentReview; dialog.review-workspace-v22 (style: styles/ui/36-checks.css).
- * EXPORTS  DocumentReview {open, collect}
+ * EXPORTS  DocumentReview {open}
  * USES     SOPHIA.{blocks, ids, writing, xref}, EditorSession, area, data, toast
- * RULES    Read-only: checks never change the document.
- * TESTS    tools/snapshot.cjs studio-checks
+ * RULES    - Read-only: checks never change the document.
+ *          - A finding that quotes the document (text, link, comment, reference) shows the
+ *            quote with translate="no"; the filter options carry English values (lint E9).
+ * TESTS    tools/snapshot.cjs studio-checks · tests/functional.cjs (filters in another
+ *          interface language)
  * ========================================================================== */
 /* V22 read-only review workspace. Findings are advisory, not approval gates. */
 window.DocumentReview = (() => {
@@ -20,7 +24,8 @@ window.DocumentReview = (() => {
   };
   function scan() {
     const items = [],
-      add = (kind, title, detail, node) => items.push({ kind, title, detail, node });
+      /* quote: the detail is text of the document (shown as it is, never translated) */
+      add = (kind, title, detail, node, quote = false) => items.push({ kind, title, detail, node, quote });
     const values = [...area.querySelectorAll(".identity .value")].filter(
       (n) => !n.hasAttribute("data-version-cell"),
     );
@@ -31,6 +36,7 @@ window.DocumentReview = (() => {
           "Unresolved document property",
           (n.previousElementSibling?.textContent || "Property") + ": " + (n.textContent || "Empty"),
           n,
+          true,
         );
     const images = [...area.querySelectorAll(".pagecontent img")];
     images.forEach((n, i) => {
@@ -52,7 +58,7 @@ window.DocumentReview = (() => {
     });
     area.querySelectorAll(".pagecontent a[href]").forEach((n) => {
       if (!/^(https:|mailto:|#)/i.test(n.getAttribute("href")))
-        add("Link", "Review link address", n.textContent.trim() || "Unnamed link", n);
+        add("Link", "Review link address", n.textContent.trim() || "Unnamed link", n, !!n.textContent.trim());
     });
     const paged = !document.body.classList.contains("continuous-view");
     if (paged)
@@ -81,20 +87,20 @@ window.DocumentReview = (() => {
           n.textContent,
         )
       )
-        add("Review", "Unresolved body text", n.textContent.trim().slice(0, 240), n);
+        add("Review", "Unresolved body text", n.textContent.trim().slice(0, 240), n, true);
     /* V77 checks */
     area.querySelectorAll(".pagecontent .tbc").forEach((n) =>
-      add("Review", "Marked To Be Confirmed", n.textContent.trim().slice(0, 200) || "(empty mark)", n),
+      add("Review", "Marked To Be Confirmed", n.textContent.trim().slice(0, 200) || "(empty mark)", n, !!n.textContent.trim()),
     );
     (data.comments || []).filter((c) => !c.resolved).forEach((c) =>
-      add("Review", "Open comment", (c.pid || "") + ": " + String(c.text || "").slice(0, 200), SOPHIA.ids.find(c.blockId)),
+      add("Review", "Open comment", (c.pid || "") + ": " + String(c.text || "").slice(0, 200), SOPHIA.ids.find(c.blockId), true),
     );
     area.querySelectorAll(".pagecontent table:not(.identity) td, .pagecontent table:not(.identity) th").forEach((n) => {
       if (!n.textContent.trim() && !n.querySelector("img")) add("Content", "Empty table cell", "Row " + ((n.parentElement?.rowIndex ?? 0) + 1) + ", column " + (n.cellIndex + 1), n);
     });
-    for (const a of SOPHIA.xref ? SOPHIA.xref.broken() : []) add("Content", "Cross-reference to a missing section", a.textContent.trim() || a.dataset.xref, a);
+    for (const a of SOPHIA.xref ? SOPHIA.xref.broken() : []) add("Content", "Cross-reference to a missing section", a.textContent.trim() || a.dataset.xref, a, true);
     /* writing checks (37-writing): advisory */
-    for (const f of SOPHIA.writing ? SOPHIA.writing.check() : []) add("Writing", f.title, f.detail, f.node);
+    for (const f of SOPHIA.writing ? SOPHIA.writing.check() : []) add("Writing", f.title, f.detail, f.node, f.quote);
     const toc = area.querySelector("nav[data-sophia-toc]");
     if (toc && SOPHIA.blocks && !SOPHIA.blocks.tocIsCurrent()) add("Content", "Table of contents is out of date", "Use Update table of contents.", toc);
     return {
@@ -122,8 +128,8 @@ window.DocumentReview = (() => {
     d.innerHTML =
       '<header><small>DOCUMENT REVIEW</small><h2>Check before sharing</h2><p>Read-only checks of the current document, including unsaved edits. No content is changed.</p>' +
         '</header><section><div data-summary class="review-summary"></div><p data-scope></p><label>Show findings<select data-filter>' +
-        '<option value="">All findings</option><option>Review</option><option>Accessibility</option><option>Portability</option>' +
-        '<option>Resource</option><option>Link</option><option>Layout</option><option>Content</option><option>Writing</option></select>' +
+        '<option value="">All findings</option><option value="Review">Review</option><option value="Accessibility">Accessibility</option><option value="Portability">Portability</option>' +
+        '<option value="Resource">Resource</option><option value="Link">Link</option><option value="Layout">Layout</option><option value="Content">Content</option><option value="Writing">Writing</option></select>' +
         '</label><p data-count role="status" aria-live="polite"></p><div data-findings></div></section><footer>' +
         '<button type="button" data-refresh>Run checks again</button><button type="button" data-close>Close review</button>' +
         '</footer>';
@@ -159,6 +165,7 @@ window.DocumentReview = (() => {
           item.node.scrollIntoView({ block: "center", behavior: "instant" });
           toast(item.title);
         };
+        if (item.quote) detail.setAttribute("translate", "no");
         card.append(tag, title, detail, go);
         q("findings").append(card);
       }
@@ -182,11 +189,17 @@ window.DocumentReview = (() => {
         n.append(make("strong", String(value)), make("span", label));
         q("summary").append(n);
       }
-      q("scope").textContent =
-        (report.dirty ? "Unsaved content changes are included. " : "No pending content changes detected. ") +
-        (report.paged
-          ? "Page overflow checked in the current rendered A4 layout."
-          : "Continuous view: page overflow is not assessed. Switch to A4 pages and rerun checks.");
+      /* two sentences, two elements: each one is translated on its own */
+      q("scope").replaceChildren(
+        make("span", report.dirty ? "Unsaved content changes are included." : "No pending content changes detected."),
+        " ",
+        make(
+          "span",
+          report.paged
+            ? "Page overflow checked in the current rendered A4 layout."
+            : "Continuous view: page overflow is not assessed. Switch to A4 pages and rerun checks.",
+        ),
+      );
       render();
     }
     q("filter").onchange = render;

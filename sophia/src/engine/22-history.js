@@ -464,6 +464,12 @@
     if (cls) n.className = cls;
     return n;
   };
+  /* words of the document and of the record (reason, section, before/after) are shown as they are */
+  const asIs = (tag, text, cls) => {
+    const n = el(tag, text, cls);
+    n.setAttribute("translate", "no");
+    return n;
+  };
   function notice(text) {
     shell.querySelector("[data-status]").textContent = text;
   }
@@ -549,10 +555,10 @@
       shell.querySelector("[data-warning]").textContent = old
         ? "HISTORICAL VERSION · NOT THE LATEST. For reference only."
         : "Read-only saved history. Unsaved editor changes are not included.";
-      shell.querySelector("[data-reason]").textContent =
-        selected < 0
-          ? "Saved change history across all revisions."
-          : "Reason for change: " + (revision.reason || "Not recorded");
+      if (selected < 0 || !revision.reason)
+        shell.querySelector("[data-reason]").textContent =
+          selected < 0 ? "Saved change history across all revisions." : "Reason for change: Not recorded";
+      else shell.querySelector("[data-reason]").replaceChildren("Reason for change: ", asIs("span", revision.reason));
       /* V83: a revision saved after AI proposals changed the content shows it, always */
       const ai = selected >= 0 ? revision.ai : null;
       shell.querySelector("[data-ai]").hidden = !ai;
@@ -566,9 +572,11 @@
       for (const c of changes) {
         const card = el("li", undefined, "h20-card");
         card.style.borderLeftColor = color(c.by);
-        card.append(el("strong", c.type + " · " + (c.section || "Document")), el("small", label(c.by)));
-        if (c.before) card.append(el("div", "− " + c.before, "h20-before"));
-        if (c.after) card.append(el("div", "+ " + c.after, "h20-after"));
+        const title = el("strong");
+        title.append(el("span", c.type), " · ", c.section ? asIs("span", c.section) : el("span", "Document"));
+        card.append(title, el("small", label(c.by)));
+        if (c.before) card.append(asIs("div", "− " + c.before, "h20-before"));
+        if (c.after) card.append(asIs("div", "+ " + c.after, "h20-after"));
         list.append(card);
       }
       if (!changes.length)
@@ -804,6 +812,7 @@
     for (const pid of authors) {
       const o = el("option", pid);
       o.value = pid;
+      o.setAttribute("translate", "no");
       shell.querySelector("[data-pid]").append(o);
     }
     trustedStyles = [

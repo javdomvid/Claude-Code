@@ -39,13 +39,38 @@ Same file format (`sophia/77`); older files open, and their PID keys become fing
   test pack adds review, pictures, translation and PID-keys scenarios.
 - *Upgrade an older SOPHIA file…* with a V77–V82 file now always prepares the Migration revision,
   so *Save draft* writes it as a V83 file at once (before, it answered "No changes to save as a
-  draft." until something was edited).
+  draft." until something was edited). It reads the whole file first: when a part cannot be read
+  (its PID list, for example), the open document does not change at all.
+- A picture written straight into an `insertImage` operation (`"asset": "data:…"`) is decoded and
+  measured like the others: a base64 cut off by the AI is refused instead of becoming a broken
+  picture, and the message never shows the whole base64.
 - All new texts translated (es, fr, it, de, pt), and the earlier translation gaps closed — also
   ~90 messages and errors that stayed in English (saving, upgrading, Word import, comments,
   tables…). A sentence inside a message ("Could not upgrade: {x}") is translated too; names and
   numbers stay as they are. Messages that still spoke of "export HTML" now say "save".
 - The reference documents describe the AI flow.
-- Verified: unit 31/31 and functional 68/68 on the reference documents (30/30 and 67/67 without a
+- **Interface languages, second review**: the studios and dialogs of earlier versions (Document
+  checks, Block structure, Layout Studio, Print Studio, Image library, History, About, Keyboard)
+  and the tools that open from the document (Table Studio, Table Flow, the image panel, Size and
+  spacing, Move image, Image Layout Studio, Paragraph settings, Insert link, the "/" menu, the
+  context menus, Symbols) are translated too (~500 texts in each language), and every note of
+  *Apply agent proposal*.
+  What the document or the AI wrote is shown as it is in every language (block text, quotes,
+  comments and replies, proposal head and operations, before/after): before, a sentence of the
+  document that happened to match an interface text was "translated" in the dialog.
+- Fixed: in another interface language the *Show findings* filter of Document checks found nothing
+  (an `<option>` without `value` takes its text as value, and the text was translated). The other
+  filters and choices got a value too, and the new lint rule **E9** refuses an `<option>` with
+  words and no value.
+- Fixed: the paste message pointed to *Insert › Screenshot*, which does not exist; it now names
+  *Insert › Image or screenshot*. The image panel button says *Image Layout Studio…* like the
+  context menu (it said *Layout Studio...*, the name of the page tool). *Move image* finds a
+  destination by the words of its label in English or in the interface language. In Table Studio,
+  an empty list of staged changes is a note, not change 1.
+- Fixed: a name holding `$&` or `$'` (a file, a PID) was changed when a message with it was
+  translated. Answer or picture files that cannot be used are now named in one message per reason
+  (not a picture or answer file · empty or larger than 15 MB · could not be read).
+- Verified: unit 31/31 and functional 70/70 on the reference documents (30/30 and 69/69 without a
   company profile); the owner's real documents rebuilt with V83 pass, and no output holds a key.
 
 ## V82 (2026-12-02) — new document from this template; agent flow for any AI assistant

@@ -168,10 +168,11 @@
   }
   function about() {
     const last = data.revisions.at(-1);
-    modal('About this file', '<dl class="sx-dl"><dt>Application</dt><dd>SOPHIA ' + SOPHIA.engine + ' · ' +
-      SOPHIA.strings.profileLabel[SOPHIA.profile] + ' editor</dd><dt>Document</dt><dd data-f="id"></dd><dt>Document version</dt><dd>V' +
-      U.escapeHTML(data.documentVersion) + ' · ' + U.escapeHTML(data.status) + '</dd><dt>Last revision</dt><dd data-f="last"></dd><dt>Revisions in file</dt><dd>' +
-      data.revisions.length + '</dd><dt>File format</dt><dd>' + U.escapeHTML(data.format || 'not yet saved as sophia/77') +
+    /* values that are data (document ID, last revision, file format) are shown as they are */
+    modal('About this file', '<dl class="sx-dl"><dt>Application</dt><dd>SOPHIA ' + SOPHIA.engine + ' · <span>' +
+      SOPHIA.strings.profileLabel[SOPHIA.profile] + ' editor</span></dd><dt>Document</dt><dd data-f="id" translate="no"></dd><dt>Document version</dt><dd>V' +
+      U.escapeHTML(data.documentVersion) + ' · <span>' + U.escapeHTML(data.status) + '</span></dd><dt>Last revision</dt><dd data-f="last" translate="no"></dd><dt>Revisions in file</dt><dd>' +
+      data.revisions.length + '</dd><dt>File format</dt><dd' + (data.format ? ' translate="no">' + U.escapeHTML(data.format) : '>not yet saved as sophia/77') +
       '</dd><dt>Company profile</dt><dd data-f="brand"></dd></dl><p class="muted">The application version (' + SOPHIA.engine + ') and the document version (V' +
       U.escapeHTML(data.documentVersion) + ') are independent. Save draft keeps the number; Publish & save adds 0.01; Big Validation moves to the next major.</p>', (v) => v.remove(), 'Close')
       .querySelector('[data-f="id"]').textContent = data.id;
@@ -183,7 +184,7 @@
   }
   function showDoc(id, title) {
     const text = document.getElementById(id)?.textContent || '(missing)';
-    const v = modal(title, '<pre class="sx-doc"></pre>', () => { navigator.clipboard?.writeText(text).then(() => toast('Copied.'), () => toast('Select the text and copy it.')); }, 'Copy');
+    const v = modal(title, '<pre class="sx-doc" translate="no"></pre>', () => { navigator.clipboard?.writeText(text).then(() => toast('Copied.'), () => toast('Select the text and copy it.')); }, 'Copy');
     v.querySelector('.sx-doc').textContent = text.trim();
   }
 })();

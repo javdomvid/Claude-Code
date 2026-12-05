@@ -304,10 +304,12 @@ SOPHIA.pid = (() => {
       list.textContent = '';
       for (const p of Object.keys(map)) {
         const li = SOPHIA.util.el('li', isFingerprint(map[p]) ? '' : 'is-pending', p);
+        li.setAttribute('translate', 'no');
         li.title = isFingerprint(map[p]) ? 'Protected with a salted fingerprint' : 'Being protected…';
         list.append(li);
       }
       inp('pick').textContent = '';
+      inp('pick').setAttribute('translate', 'no');
       for (const p of Object.keys(map)) inp('pick').append(new Option(p, p));
     };
     const act = () => q('input[name=pidAct]:checked').value;

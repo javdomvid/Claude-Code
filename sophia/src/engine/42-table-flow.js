@@ -6,7 +6,9 @@
  * OWNS     TableFlow; dialog.table-flow-v28 (style: styles/ui/42-table-flow.css).
  * EXPORTS  TableFlow {open}
  * USES     EditorCommands, EditorSession, EditorTransactions, area, cleanContent, toast
- * RULES    Quick Card only (the command is registered with profile: 'quick-card').
+ * RULES    - Quick Card only (the command is registered with profile: 'quick-card').
+ *          - The table names and the preview of both parts are text of the document:
+ *            translate="no".
  * TESTS    tools/snapshot.cjs studio-table-flow (Quick Card)
  * ========================================================================== */
 window.TableFlow = (() => {
@@ -94,8 +96,10 @@ window.TableFlow = (() => {
     tables.forEach((t, i) => {
       const o = document.createElement("option");
       o.value = i;
-      o.textContent =
-        i + 1 + ". " + (t.caption?.textContent || t.rows[0]?.textContent || "Table").trim().slice(0, 90);
+      /* named by its caption or its first row: text of the document, shown as it is */
+      const label = (t.caption?.textContent.trim() || [...(t.rows[0]?.cells || [])].map((c) => c.textContent.trim()).filter(Boolean).join(" · ")).replace(/\s+/g, " ").slice(0, 90);
+      o.textContent = i + 1 + ". " + (label || "Table");
+      if (label) o.setAttribute("translate", "no");
       q("table").append(o);
     });
     let plan = null;
@@ -121,6 +125,7 @@ window.TableFlow = (() => {
             h = document.createElement("h3");
           h.textContent = i ? "Part 2 · starts on a new A4 page" : "Part 1";
           const c = n.cloneNode(true);
+          c.setAttribute("translate", "no");
           for (const e of [c, ...c.querySelectorAll("*")]) {
             e.removeAttribute("id");
             e.removeAttribute("contenteditable");

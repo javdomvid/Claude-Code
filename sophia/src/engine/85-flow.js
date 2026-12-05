@@ -786,7 +786,7 @@ window.SophiaFlow = (() => {
         notify(
           "Pasted with headings, lists, tables and basic formatting." +
             (result.dropped
-              ? " " + result.dropped + " image(s) skipped: insert screenshots with / or Insert › Screenshot."
+              ? " " + result.dropped + " image(s) skipped: insert screenshots with / or Insert › Image or screenshot."
               : "") +
             " Ctrl+Shift+V pastes plain text.",
         );
@@ -959,15 +959,11 @@ window.SophiaFlow = (() => {
     if (!lastChanges.length) card.append(make("p", "", "No content changes since the last saved revision."));
     const list = make("ul");
     for (const c of lastChanges.slice(0, 60)) {
-      const li = make("li", "sv76-chg sv76-" + c.kind);
-      li.append(
-        make("b", "", c.type),
-        make(
-          "span",
-          "",
-          ((c.kind === "deleted" ? c.before : c.after) || "").trim().slice(0, 140) || "(empty)",
-        ),
-      );
+      const li = make("li", "sv76-chg sv76-" + c.kind),
+        words = ((c.kind === "deleted" ? c.before : c.after) || "").trim().slice(0, 140),
+        text = make("span", "", words || "(empty)");
+      if (words) text.setAttribute("translate", "no"); /* the document's words, shown as they are */
+      li.append(make("b", "", c.type), text);
       const actions = make("div");
       if (c.node) {
         const go = make("button", "", "Go to");

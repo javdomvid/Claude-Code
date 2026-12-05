@@ -19,10 +19,18 @@
  *          - Dictionary keys with {n}, {n2}, {n3} (numbers) or {x}, {y}, {z} (any text) are
  *            templates, e.g. "Page {n}" → "Página {n}". A hole that is itself a sentence of
  *            the interface (an error message inside "Could not upgrade: {x}") is translated
- *            too; other text in holes (names, IDs, numbers) is kept as it is.
+ *            too; other text in holes (names, IDs, numbers) is kept exactly as it is (even
+ *            "$&" or "$'" in a file name).
+ *          - Modules that show document or AI text inside the interface (a block in a studio,
+ *            a quote, a comment, a proposal operation, before/after) put it in its own element
+ *            with translate="no"; the label around it stays translatable, one sentence per
+ *            element. An <option> with words has value="…" (lint E9): otherwise its value is
+ *            its text, and translating the text would change the value.
  *          - A text that is in no dictionary stays in English: always safe.
  *          - New language = copy 09-lang-es.js to 09-lang-xx.js, translate the values.
- * TESTS    tests/functional.cjs (language switch) · tools/snapshot.cjs edit-es@1280
+ * TESTS    tests/functional.cjs (language switch; another language never translates document
+ *          or AI text, filters keep working) · tests/unit.cjs (languages) ·
+ *          tools/snapshot.cjs edit-es@1280
  * ========================================================================== */
 SOPHIA.i18n = (() => {
   'use strict';
@@ -62,7 +70,8 @@ SOPHIA.i18n = (() => {
       const m = rx.exec(core);
       if (!m) continue;
       let out = L.dict[key];
-      holes.forEach((h, i) => (out = out.replace(h, sentence(m[i + 1]))));
+      /* a function, not a string: a name holding "$&" or "$'" is inserted as it is */
+      holes.forEach((h, i) => (out = out.replace(h, () => sentence(m[i + 1]))));
       return lead + out + trail;
     }
     /* "Find (Ctrl+F)": translate the label, keep the shortcut */

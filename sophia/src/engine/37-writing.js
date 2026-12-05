@@ -7,13 +7,14 @@
  *          sections without content · repeated headings · very long sentences · skipped
  *          heading levels · typed numbering or bullets instead of a list.
  * OWNS     SOPHIA.writing and its RULES.
- * EXPORTS  SOPHIA.writing {RULES, check(root) → [{rule, title, detail, node}],
+ * EXPORTS  SOPHIA.writing {RULES, check(root) → [{rule, title, detail, quote, node}],
  *          summary(findings) → [{rule, title, count, nodes}]}
  * USES     area (default root), SOPHIA.util
  * RULES    - Read-only: never changes the document.
  *          - Shown in Document checks (kind "Writing", 36-checks) and as information items
  *            in the side-panel checklist (55-review); never in the pre-publish gate as a warning.
- *          - English titles; translations in every 09-lang-xx.
+ *          - English titles; translations in every 09-lang-xx. A detail quotes the document
+            (quote: true, shown as it is, never translated) unless its rule says quote: false.
  *          - Ignored: the identity table, the Quick Card hero, the contents block, callouts
  *            (aside.warning may be longer) and the source note.
  *          - To add a rule: one entry in RULES + its test in tests/unit.cjs.
@@ -74,7 +75,7 @@ SOPHIA.writing = (() => {
       title: 'Very long sentence',
       test: ({ texts }) => texts.flatMap((n) => {
         const longest = sentences(n.textContent).map(words).sort((a, b) => b - a)[0] || 0;
-        return longest > LONG_SENTENCE ? [{ node: n, detail: longest + ' words' }] : [];
+        return longest > LONG_SENTENCE ? [{ node: n, detail: longest + ' words', quote: false }] : [];
       })
     },
     {
@@ -108,7 +109,7 @@ SOPHIA.writing = (() => {
       .filter((n) => !n.closest(SKIP) && !n.querySelector('p, li, td') && norm(n.textContent));
     const ctx = { blocks, steps, texts };
     const out = [];
-    for (const r of RULES) for (const f of r.test(ctx)) out.push({ rule: r.id, title: r.title, detail: f.detail, node: f.node });
+    for (const r of RULES) for (const f of r.test(ctx)) out.push({ rule: r.id, title: r.title, detail: f.detail, quote: f.quote !== false, node: f.node });
     return out;
   }
   /** One line per rule, for the side-panel checklist. */

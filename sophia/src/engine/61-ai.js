@@ -108,7 +108,7 @@ SOPHIA.ai = (() => {
       return;
     }
     const got = await SOPHIA.proposals.readFiles(files);
-    if (got.errors.length) toast(got.errors.join(' · '), { ms: 6000 });
+    got.errors.forEach((m) => toast(m, { ms: 6000 }));
     const go = () => SOPHIA.proposals.open({ text: got.text, files: got.files });
     document.querySelectorAll('dialog.sx-ai-dialog').forEach((d) => d.remove());
     if (EditorSession.get().pid) { go(); return; }

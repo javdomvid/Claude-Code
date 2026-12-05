@@ -31,6 +31,10 @@
  *            One answer may hold several proposals: they open one after the other.
  *          - The "proposal-applied" event records agent (author), mode, applied, rejected,
  *            images, comments — the "Edited with AI" mark of the next revision comes from it.
+ *          - The preview shows what the AI wrote (proposal ID, author, intent; each
+ *            operation, target, reason, context, before/after) with translate="no"; warnings
+ *            and notes are interface texts. readFiles(files) → {text, files, errors}: errors
+ *            name the files that cannot be used, one message per reason.
  * TESTS    tests/functional.cjs (proposals; new document filled by an AI answer),
  *          tests/unit.cjs (agent answers, map text, instructions)
  * ========================================================================== */
@@ -211,14 +215,16 @@ SOPHIA.proposals = (() => {
     const name = String(op.asset || op.src || '').trim();
     if (!name) return { error: 'insertImage needs "asset": the name of the image in "assets" or of an image file.' };
     const pool = ctx.pool || assetPool(p, ctx.files);
-    const key = name.startsWith('data:') ? null : Object.hasOwn(pool, name) ? name : Object.keys(pool).find((k) => baseName(k) === baseName(name));
-    const src = name.startsWith('data:') ? name.replace(/\s+/g, '') : key ? pool[key] : '';
-    if (!src) return { error: 'Image “' + name + '” is missing: add the image file, or ask the AI to include it in "assets".', missing: name };
+    const inline = name.startsWith('data:');
+    const key = inline ? null : Object.hasOwn(pool, name) ? name : Object.keys(pool).find((k) => baseName(k) === baseName(name));
+    const src = inline ? name.replace(/\s+/g, '') : key ? pool[key] : '';
+    const shown = inline ? name.slice(0, 30) + '…' : name; /* never a whole base64 in a message */
+    if (!src) return { error: 'Image “' + shown + '” is missing: add the image file, or ask the AI to include it in "assets".', missing: name };
     const m = IMG.exec(src);
-    if (!m) return { error: 'Image “' + name + '” is not a PNG, JPEG or WebP image.' };
-    if (m[2].length * 0.75 > 15 * 1024 * 1024) return { error: 'Image “' + name + '” is larger than 15 MB.' };
+    if (!m) return { error: 'Image “' + shown + '” is not a PNG, JPEG or WebP image.' };
+    if (m[2].length * 0.75 > 15 * 1024 * 1024) return { error: 'Image “' + shown + '” is larger than 15 MB.' };
     const size = ctx.sizes?.[src];
-    if (size?.error) return { error: 'Image “' + name + '”: ' + size.error };
+    if (size?.error) return { error: 'Image “' + shown + '”: ' + size.error };
     return { name: key || 'image', src, width: size?.width || 0 };
   }
   function figureNode(img, op) {
@@ -314,18 +320,35 @@ SOPHIA.proposals = (() => {
   /** validate() with the pictures decoded first (size limits, natural width): what "Apply agent
       proposal…" and tools/validate-proposal.cjs use. files: {name: dataURI} given with the answer. */
   async function inspect(proposal, files = {}) {
-    const sizes = await measure(assetPool(proposal && typeof proposal === 'object' ? proposal : {}, files));
+    const p = proposal && typeof proposal === 'object' ? proposal : {};
+    const pool = assetPool(p, files);
+    /* a picture written straight into the operation ("asset": "data:…") is decoded and measured
+       too: a cut-off base64 is refused instead of becoming a broken picture */
+    (Array.isArray(p.operations) ? p.operations : []).forEach((op, i) => {
+      const s = op && op.op === 'insertImage' ? String(op.asset || op.src || '').replace(/\s+/g, '') : '';
+      if (s.startsWith('data:')) pool['#inline-' + i] = s;
+    });
+    const sizes = await measure(pool);
     return validate(proposal, { files, sizes });
   }
-  /** Reads the files given with an answer: the first .json/.txt is the answer, images go to the pool. */
+  /** Reads the files given with an answer: the first .json/.txt is the answer, images go to the pool.
+      errors: one message per kind of problem, naming the files (a file that cannot be read is
+      reported there too, never lost). */
   async function readFiles(list) {
     const out = { text: null, files: {}, errors: [] };
+    const bad = { type: [], size: [], read: [] };
+    const asDataURL = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(f); });
     for (const f of list) {
-      if (/\.(json|txt)$/i.test(f.name) || /^(application\/json|text\/plain)$/.test(f.type)) { if (out.text === null) out.text = await f.text(); continue; }
-      if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { out.errors.push(f.name + ': not a PNG, JPEG or WebP image, or an answer file'); continue; }
-      if (!f.size || f.size > 15 * 1024 * 1024) { out.errors.push(f.name + ': empty or larger than 15 MB'); continue; }
-      out.files[f.name] = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(Error('Could not read ' + f.name)); r.readAsDataURL(f); });
+      try {
+        if (/\.(json|txt)$/i.test(f.name) || /^(application\/json|text\/plain)$/.test(f.type)) { if (out.text === null) out.text = await f.text(); continue; }
+        if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { bad.type.push(f.name); continue; }
+        if (!f.size || f.size > 15 * 1024 * 1024) { bad.size.push(f.name); continue; }
+        out.files[f.name] = await asDataURL(f);
+      } catch { bad.read.push(f.name); }
     }
+    if (bad.type.length) out.errors.push(bad.type.join(', ') + ': not a PNG, JPEG or WebP image, or an answer file');
+    if (bad.size.length) out.errors.push(bad.size.join(', ') + ': empty or larger than 15 MB');
+    if (bad.read.length) out.errors.push('Could not read ' + bad.read.join(', '));
     return out;
   }
   /** "Apply agent proposal…" · opts (optional, from the AI dialog or a dropped answer):
@@ -339,7 +362,7 @@ SOPHIA.proposals = (() => {
       '<label>…or paste the answer<textarea id="propText" rows="5" spellcheck="false"></textarea></label>' +
       '<p data-head class="muted"></p><p data-more class="muted"></p>' +
       '<div class="sx-proposal-missing" data-missing hidden><p></p><label>Add the image files<input type="file" id="propImages" multiple accept="image/png,image/jpeg,image/webp"></label></div>' +
-      '<ol class="sx-proposal" data-ops translate="no"></ol>' +
+      '<ol class="sx-proposal" data-ops></ol>' +
       '<details class="sx-proposal-report" data-report hidden open><summary>Report from the AI</summary><pre translate="no"></pre>' +
         '<div class="sx-agent-actions"><button type="button" data-copy-report>Copy report</button><button type="button" data-save-report>Download report</button></div></details>' +
       '<p id="propErr" role="alert"></p>',
@@ -352,6 +375,7 @@ SOPHIA.proposals = (() => {
       const id = ++loadId;
       err('');
       q('[data-ops]').replaceChildren();
+      q('[data-head]').replaceChildren();
       q('[data-more]').textContent = '';
       q('[data-missing]').hidden = true;
       q('[data-report]').hidden = true;
@@ -364,8 +388,12 @@ SOPHIA.proposals = (() => {
       const res = await inspect(proposal, files);
       if (id !== loadId || !v.isConnected) return;
       q('[data-more]').textContent = all.length > 1 ? 'Proposal ' + (index + 1) + ' of ' + all.length + (more ? ': the next one opens after you apply this one.' : '.') : '';
-      q('[data-head]').textContent = (proposal?.proposalId || 'Proposal') + ' · ' + (proposal?.author || 'unknown author') + ' · ' +
-        (proposal?.intent || '') + (res.warnings.length ? ' · ⚠ ' + res.warnings.join('; ') : '');
+      /* the AI's own words (ID, author, intent) are data, kept as written; the fallbacks and the
+         warnings are interface texts, one element each so every language can translate them */
+      const line = q('[data-head]'), part = (text, isData) => { const s = U.el('span', '', text); if (isData) s.setAttribute('translate', 'no'); return s; };
+      line.replaceChildren(part(proposal?.proposalId || 'Proposal', !!proposal?.proposalId), ' · ', part(proposal?.author || 'unknown author', !!proposal?.author));
+      if (proposal?.intent) line.append(' · ', part(String(proposal.intent), true));
+      res.warnings.forEach((w) => line.append(' · ⚠ ', part(w)));
       if (res.error) { err(res.error); proposal = null; return; }
       report = res.report;
       if (report) { q('[data-report]').hidden = false; q('[data-report] pre').textContent = report; }
@@ -381,13 +409,16 @@ SOPHIA.proposals = (() => {
         box.disabled = !c.ok;
         box.dataset.i = i;
         const head = U.el('label');
-        head.append(box, U.el('b', '', ' ' + c.op.op + (c.op.targetBlockId ? ' · ' + c.op.targetBlockId : c.op.field ? ' · ' + c.op.field : '')));
+        /* operation, block ID, the AI's reason and the document text are data (never translated);
+           the note saying why an operation cannot be applied is an interface text */
+        const asIs = (tag, cls, text) => { const n = U.el(tag, cls, text); n.setAttribute('translate', 'no'); return n; };
+        head.append(box, asIs('b', '', ' ' + c.op.op + (c.op.targetBlockId ? ' · ' + c.op.targetBlockId : c.op.field ? ' · ' + c.op.field : '')));
         li.append(head);
-        if (c.op.reason) li.append(U.el('small', '', c.op.reason));
-        if (c.context) li.append(U.el('q', 'sx-proposal-context', c.context));
+        if (c.op.reason) li.append(asIs('small', '', c.op.reason));
+        if (c.context) li.append(asIs('q', 'sx-proposal-context', c.context));
         if (c.image) { const im = U.el('img', 'sx-proposal-image'); im.src = c.image.src; im.alt = ''; li.append(im); }
-        if (c.before) li.append(U.el('del', '', c.before));
-        if (c.after) li.append(U.el('ins', '', c.after));
+        if (c.before) li.append(asIs('del', '', c.before));
+        if (c.after) li.append(asIs('ins', '', c.after));
         if (!c.ok) li.append(U.el('p', 'sx-proposal-note', c.note));
         q('[data-ops]').append(li);
       });
@@ -396,7 +427,7 @@ SOPHIA.proposals = (() => {
       const got = await readFiles(list);
       Object.assign(files, got.files);
       if (got.text !== null && !keepText) { q('#propText').value = got.text; index = 0; }
-      if (got.errors.length) toast(got.errors.join(' · '), { ms: 6000 });
+      got.errors.forEach((m) => toast(m, { ms: 6000 }));
       if (q('#propText').value.trim()) await load(q('#propText').value);
       else if (Object.keys(got.files).length) err(Object.keys(got.files).length + ' image file(s) ready. Now choose or paste the answer of the AI.');
     }

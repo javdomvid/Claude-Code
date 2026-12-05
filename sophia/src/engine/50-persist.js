@@ -26,13 +26,14 @@
  *          - Write '\x3c/script>' for a closing script tag inside code.
  *          - The PID registry is written only as SOPHIA.pid.registryText() (salted fingerprints;
  *            it refuses while keys of an older file are still being converted).
- *          - "Upgrade an older SOPHIA file" loads its content, record and PID list and always
- *            prepares a Migration revision, so a draft can be saved at once (V77+ files too).
+ *          - "Upgrade an older SOPHIA file" reads the whole file first (record, content, PID
+ *            list) and changes the open document only when every part could be read; it
+ *            always prepares a Migration revision, so a draft can be saved at once.
  * NOTE     head = charset + viewport + title + every <style data-sophia>; body = document
  *          zone + #record + #sophia-pid-registry + #sophia-brand + script[data-sophia-doc] +
  *          script[data-sophia-module]. Runtime UI is never written to disk.
  * TESTS    tests/functional.cjs (save draft → receipt → reopen, publish, Big Validation,
- *          upgrade an older file → save a draft at once)
+ *          upgrade an older file → save a draft at once; unreadable PID list → no change)
  * ========================================================================== */
 SOPHIA.persist = (() => {
   'use strict';
@@ -153,7 +154,7 @@ SOPHIA.persist = (() => {
       if (!parsed.querySelector('#record') || !parsed.querySelector('#document') || parsed.querySelectorAll('script[data-sophia-module]').length !== document.querySelectorAll('script[data-sophia-module]').length)
         throw Error('The portable copy failed its structure check.');
     } catch (error) {
-      return fail('Export could not be prepared. Your session is unchanged. ' + error.message);
+      return fail('The file could not be prepared. Your session is unchanged. ' + error.message);
     }
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -372,7 +373,7 @@ SOPHIA.persist = (() => {
           const file = data.id + '_V' + version + (draftNo ? '_Draft' + draftNo : '') + '_' + (big ? 'BigValidated' : mode) + '.html';
           if (offer(r, file, true, err)) dlg.remove();
         } catch (e) {
-          err('Export could not be prepared. Your session is unchanged. ' + e.message);
+          err('The file could not be prepared. Your session is unchanged. ' + e.message);
         }
       },
       mode === 'Draft' ? 'Save & download' : 'Confirm & download'
@@ -462,20 +463,28 @@ SOPHIA.persist = (() => {
         const doc = new DOMParser().parseFromString(await file.text(), 'text/html');
         const rec = JSON.parse(doc.getElementById('record')?.textContent || 'null');
         const zone = doc.getElementById('document');
-        if (!rec || !zone) throw Error('This is not a SOPHIA document.');
+        if (!rec || typeof rec !== 'object' || Array.isArray(rec) || !zone) throw Error('This is not a SOPHIA document.');
         const isQC = !!zone.querySelector('.qc-hero');
         if ((isQC ? 'quick-card' : 'sop') !== SOPHIA.profile) throw Error('This is ' + (isQC ? 'a Quick Card' : 'an SOP') + '. Open it with the matching SOPHIA editor.');
+        /* the whole file is read first: the open document changes only when every part could be
+           read (never a new record with the old content). Who may edit comes with the document:
+           its registry (V77+) or, in V74–V76 files, the old const; keys still in clear are
+           converted to fingerprints in the background. */
+        const reg = doc.getElementById('sophia-pid-registry');
+        const keysText = reg ? reg.textContent : (doc.documentElement.innerHTML.match(/const localPIDKeys\s*=\s*(\{[^}]*\})/) || [])[1];
+        let keys = null;
+        if (keysText) {
+          try { keys = JSON.parse(keysText || '{}'); } catch { keys = null; }
+          if (!keys || typeof keys !== 'object' || Array.isArray(keys)) throw Error('The PID list of this file could not be read. Nothing was changed.');
+        }
+        const html = SOPHIA.sanitize.html(zone.innerHTML);
         SOPHIA.assets.expandRecord(rec);
         for (const k of Object.keys(data)) delete data[k];
         Object.assign(data, rec, { revisions: rec.revisions || [], events: rec.events || [], comments: rec.comments || [] });
         data.documentVersion = String(data.documentVersion || '1');
-        /* who may edit comes with the document: its registry (V77+) or, in V74–V76 files, the
-           old const; keys still in clear are converted to fingerprints in the background */
-        const reg = doc.getElementById('sophia-pid-registry');
-        const keys = reg ? reg.textContent : (doc.documentElement.innerHTML.match(/const localPIDKeys\s*=\s*(\{[^}]*\})/) || [])[1];
-        if (keys) SOPHIA.pid.replace(JSON.parse(keys || '{}'));
+        if (keys) SOPHIA.pid.replace(keys);
         muted = true;
-        area.innerHTML = SOPHIA.sanitize.html(zone.innerHTML);
+        area.innerHTML = html;
         muted = false;
         SOPHIA.assets.resolveDocumentImages(area);
         if (window.LayoutEngine) LayoutEngine.merge();

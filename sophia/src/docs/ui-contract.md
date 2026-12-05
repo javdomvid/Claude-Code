@@ -30,6 +30,11 @@ Repository extras: `sophia/ARCHITECTURE.md` (full guide with recipes) and `sophi
     language (`09-lang-es/fr/it/de/pt`), all with the same keys (lint E8). Texts with numbers use
     templates: `"Page {n}": "Página {n}"`. A missing translation shows English. Never translate the
     document, the firmware or the record; containers showing document text get `translate="no"`.
+    The same goes for document or AI text shown INSIDE the interface (a block in a studio, a quote,
+    a comment, a proposal operation, before/after): put it in its own element with
+    `translate="no"` and keep the label around it translatable, one sentence per element. An
+    `<option>` with words always has `value="…"` (lint E9): without one its value is its text, and
+    the interface language changes that text.
 11. **Company-neutral engine.** Nothing company-specific goes into `sophia/src`: the logo, company
     name, origin of the company template, company colours and page adjustments live in the
     **company profile** (`sophia/brands/<id>/`, built into `#sophia-brand` and

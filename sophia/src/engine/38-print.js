@@ -163,9 +163,9 @@ html,body{padding:0!important;margin:0!important;background:white!important;colo
     {
       /* V78: what the controlled output will carry (owner decision H) */
       const chips = d.querySelector("[data-p42-controlled]");
-      const add = (t) => { const c = document.createElement("span"); c.textContent = t; chips.append(c); };
+      const add = (t, asIs) => { const c = document.createElement("span"); c.textContent = t; if (asIs) c.setAttribute("translate", "no"); chips.append(c); };
       add("Footer: " + data.id + " · V" + data.documentVersion + " · " + data.status + " · printed date");
-      add("“Uncontrolled copy when printed”");
+      add("“Uncontrolled copy when printed”", true); /* the words printed on the paper, in English */
       if (SOPHIA.print.isDraft()) add("DRAFT watermark (not published)");
     }
     const frame = d.querySelector("iframe"),
@@ -274,14 +274,24 @@ html,body{padding:0!important;margin:0!important;background:white!important;colo
           const scaled = [...doc.querySelectorAll(".pagecontent img:not(.corporate-logo)")].some(
             (i) => i.naturalWidth && i.width && (i.width * i.naturalHeight) / i.naturalWidth > i.height + 2,
           );
-          notice.textContent =
-            (flow.value === "flow"
-              ? "Sheet starts are not forced in the output. "
-              : "Sheet starts are kept; long sheets may span several pages. ") +
-            (tall ? "A table row may be taller than the printable area. " : "") +
-            (merged ? "Check merged rows at page breaks. " : "") +
-            (scaled ? "Tall images are fitted on the print copy. " : "") +
-            "The on-screen view is continuous within each sheet. Check final breaks in the browser print preview and turn off browser headers and footers.";
+          /* one element per sentence, so the interface language can translate each one */
+          notice.replaceChildren(
+            ...[
+              flow.value === "flow"
+                ? "Sheet starts are not forced in the output."
+                : "Sheet starts are kept; long sheets may span several pages.",
+              tall && "A table row may be taller than the printable area.",
+              merged && "Check merged rows at page breaks.",
+              scaled && "Tall images are fitted on the print copy.",
+              "The on-screen view is continuous within each sheet. Check final breaks in the browser print preview and turn off browser headers and footers.",
+            ]
+              .filter(Boolean)
+              .flatMap((t, i) => {
+                const n = document.createElement("span");
+                n.textContent = t;
+                return i ? [" ", n] : [n];
+              }),
+          );
         } catch {
           if (n === generation && d.open) {
             clearTimeout(timer);

@@ -20,6 +20,17 @@ window.ImageLibrary = (() => {
     if (cls) n.className = cls;
     return n;
   };
+  /* "Before: …" / "After: …": the label is interface, the alternative text or caption is shown as it is */
+  const change = (label, value, cls) => {
+    const p = make("p", undefined, cls);
+    if (!value) p.textContent = label + " (empty)";
+    else {
+      const v = make("span", value);
+      v.setAttribute("translate", "no");
+      p.append(label + " ", v);
+    }
+    return p;
+  };
   function open() {
     if (active?.isConnected) {
       active.querySelector("[data-search]").focus();
@@ -249,8 +260,8 @@ window.ImageLibrary = (() => {
           if (before !== after) {
             card.append(
               make("strong", label),
-              make("p", "Before: " + (before || "(empty)"), "il23-before"),
-              make("p", "After: " + (after || "(empty)"), "il23-after"),
+              change("Before:", before, "il23-before"),
+              change("After:", after, "il23-after"),
             );
           }
         q("review").append(card);

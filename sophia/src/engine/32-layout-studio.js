@@ -24,6 +24,12 @@ window.LayoutStudio = (() => {
     if (text !== undefined) n.textContent = text;
     return n;
   };
+  /* the words of the document are shown as they are: the interface language never touches them */
+  const asIs = (tag, cls, text) => {
+    const n = make(tag, cls, text);
+    n.setAttribute("translate", "no");
+    return n;
+  };
   const KIND = (n) =>
     /^H[1-6]$/.test(n.tagName) ? n.tagName : n.tagName === "TABLE" ? "Table" : n.matches("ol,ul") ? "List" : n.matches("aside") ? "Callout" : n.matches("figure,img") || n.querySelector?.("img") ? "Image" : n.matches(".cards") ? "Cards" : n.matches("nav") ? "Contents" : "Text";
   async function measure(blocks, rules) {
@@ -95,7 +101,9 @@ window.LayoutStudio = (() => {
     }
     function inspector() {
       const n = blocks[selected], r = rules[selected];
-      q("desc").textContent = n ? (selected + 1) + " · " + KIND(n) + " — " + (words(n).slice(0, 220) || "Image or empty block") : "No body blocks.";
+      const text = n && words(n).slice(0, 220);
+      if (!n) q("desc").textContent = "No body blocks.";
+      else q("desc").replaceChildren(selected + 1 + " · ", make("span", "", KIND(n)), " — ", text ? asIs("span", "", text) : make("span", "", "Image or empty block"));
       q("before").checked = !!r?.before;
       d.querySelectorAll("[data-keep]").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.keep === (r?.keep || "auto"))));
       q("prevkeep").disabled = !pid || selected === 0;
@@ -121,7 +129,8 @@ window.LayoutStudio = (() => {
           const b = make("button", "sx-ls-block");
           b.type = "button";
           b.dataset.i = i;
-          b.append(make("span", "sx-ls-kind", KIND(n)), make("span", "sx-ls-text", words(n).slice(0, 80) || "Image / empty block"));
+          const text = words(n).slice(0, 80);
+          b.append(make("span", "sx-ls-kind", KIND(n)), text ? asIs("span", "sx-ls-text", text) : make("span", "sx-ls-text", "Image / empty block"));
           if (r.before) b.append(make("span", "sx-ls-badge", "⤒"));
           if (r.keep === "next" || (r.keep === "auto" && /^H[1-6]$/.test(n.tagName))) b.append(make("span", "sx-ls-badge" + (r.keep === "auto" ? " is-auto" : ""), "⛓"));
           if (report.warnings.some((w) => w.block === i + 1)) b.classList.add("is-warn");

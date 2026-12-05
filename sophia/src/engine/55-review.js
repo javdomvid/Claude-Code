@@ -40,7 +40,7 @@ SOPHIA.comments = (() => {
     const block = blockId ? SOPHIA.ids.find(blockId) : currentBlock();
     if (!block) { toast('Place the cursor in the paragraph, step or cell you want to comment on.'); return; }
     const v = modal('Add comment',
-      '<p class="muted" data-excerpt></p><label>Comment<textarea id="cmtText" rows="4" maxlength="4000"></textarea></label><p id="cmtErr" role="alert"></p>',
+      '<p class="muted" data-excerpt translate="no"></p><label>Comment<textarea id="cmtText" rows="4" maxlength="4000"></textarea></label><p id="cmtErr" role="alert"></p>',
       (dlg) => {
         const text = dlg.querySelector('#cmtText').value.trim();
         if (!text) { dlg.querySelector('#cmtErr').textContent = 'Write the comment first.'; return; }
@@ -132,6 +132,7 @@ SOPHIA.comments = (() => {
       card.append(ex, tx);
       for (const r of c.replies || []) {
         const rp = U.el('p', 'sx-comment-reply');
+        rp.setAttribute('translate', 'no'); /* a person's words, shown as they are (like the comment) */
         rp.append(U.el('b', '', r.pid + ': '), document.createTextNode(r.text));
         card.append(rp);
       }

@@ -120,6 +120,7 @@ window.BlockIdentity = (() => {
           kind: kinds.join(" + "),
           id: e.id,
           text: e.node.tagName === "IMG" ? "Image" : e.node.textContent.slice(0, 200),
+          image: e.node.tagName === "IMG",
           node: e.node,
         });
     });
@@ -129,6 +130,7 @@ window.BlockIdentity = (() => {
           kind: "Newly identified / added",
           id: e.id,
           text: e.node.tagName === "IMG" ? "Image" : e.node.textContent.slice(0, 200),
+          image: e.node.tagName === "IMG",
           node: e.node,
         });
     for (const e of old)
@@ -137,6 +139,7 @@ window.BlockIdentity = (() => {
           kind: "Identity absent in current content",
           id: e.id,
           text: e.node.tagName === "IMG" ? "Image" : e.node.textContent.slice(0, 200),
+          image: e.node.tagName === "IMG",
           node: null,
         });
     return {
@@ -152,6 +155,12 @@ window.BlockIdentity = (() => {
   const el = (tag, text) => {
     const n = document.createElement(tag);
     if (text !== undefined) n.textContent = text;
+    return n;
+  };
+  /* document text and block IDs are shown as they are: the interface language never touches them */
+  const asIs = (tag, text) => {
+    const n = el(tag, text);
+    n.setAttribute("translate", "no");
     return n;
   };
   function open() {
@@ -173,8 +182,8 @@ window.BlockIdentity = (() => {
         '</header><nav><button type="button" data-inventory>Block inventory</button><button type="button" data-compare>Compare with saved</button>' +
         '<button type="button" data-refresh>Refresh inspection</button></nav><section><p data-summary role="status" aria-live="polite">' +
         '</p><p data-error role="alert"></p><div data-filters><label>Search text, tag or ID<input type="search" data-search>' +
-        '</label><label>Identity status<select data-filter><option value="">All</option><option>Ready</option>' +
-        '<option>Missing</option><option>Duplicate</option><option>Invalid</option></select></label></div><div data-list>' +
+        '</label><label>Identity status<select data-filter><option value="">All</option><option value="Ready">Ready</option>' +
+        '<option value="Missing">Missing</option><option value="Duplicate">Duplicate</option><option value="Invalid">Invalid</option></select></label></div><div data-list>' +
         '</div><div data-pages><button type="button" data-prev>Previous</button><span data-page></span><button type="button" data-next>Next</button>' +
         '</div><div data-preview hidden></div></section><footer><button type="button" data-close>Close</button>' +
         '<div><button type="button" data-back hidden>Back</button><button type="button" data-plan>Preview identity migration</button>' +
@@ -214,7 +223,7 @@ window.BlockIdentity = (() => {
         q("summary").textContent = report.note;
         for (const r of report.rows) {
           const card = el("article");
-          card.append(el("strong", r.kind), el("code", r.id), el("p", r.text));
+          card.append(el("strong", r.kind), asIs("code", r.id), r.image ? el("p", r.text) : asIs("p", r.text));
           if (r.node) {
             const go = el("button", "Locate block");
             go.type = "button";
@@ -254,16 +263,17 @@ window.BlockIdentity = (() => {
       q("prev").disabled = page === 0;
       q("next").disabled = page >= pages - 1;
       for (const e of shown.slice(page * 60, page * 60 + 60)) {
-        const card = el("article");
+        const card = el("article"),
+          label = el("strong", e.node.tagName.toLowerCase() + " · ");
+        label.append(el("span", e.status));
         card.append(
-          el("strong", e.node.tagName.toLowerCase() + " · " + e.status),
-          el("code", e.id || "No stable identity"),
-          el(
-            "p",
-            e.node.tagName === "IMG"
-              ? e.node.alt || "Image without alternative text"
-              : e.node.textContent.trim().slice(0, 200),
-          ),
+          label,
+          e.id ? asIs("code", e.id) : el("code", "No stable identity"),
+          e.node.tagName !== "IMG"
+            ? asIs("p", e.node.textContent.trim().slice(0, 200))
+            : e.node.alt
+              ? asIs("p", e.node.alt)
+              : el("p", "Image without alternative text"),
         );
         const go = el("button", "Locate block");
         go.type = "button";
@@ -296,7 +306,8 @@ window.BlockIdentity = (() => {
         ),
       );
       for (const e of pending.changes.slice(0, 100)) {
-        const p = el("p", e.node.tagName.toLowerCase() + " · " + e.status + " → " + e.next);
+        const p = el("p", e.node.tagName.toLowerCase() + " · ");
+        p.append(el("span", e.status), " → ", asIs("code", e.next));
         q("preview").append(p);
       }
       if (pending.changes.length > 100)

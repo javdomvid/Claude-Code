@@ -202,6 +202,11 @@
   overflow-wrap: anywhere;
   padding-left: 22px;
 }
+/* the empty state is a note, not operation 1 */
+.table-studio-v26 [data-operations] li[data-empty] {
+  list-style: none;
+  margin-left: -22px;
+}
 .table-studio-v26 [data-error] {
   color: #a02f4c;
   background: #fff0f3;

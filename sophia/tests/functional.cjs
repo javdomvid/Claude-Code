@@ -290,9 +290,53 @@ async function save(p, mode, reason, verify = true) {
   await p.fill('#propText', JSON.stringify(prop));
   await p.dispatchEvent('#propText', 'change');
   const pv = await p.evaluate(() => ({ items: document.querySelectorAll('.sx-proposal li').length, invalid: document.querySelectorAll('.sx-proposal li.is-invalid').length }));
+  // V83 review: in another interface language the note is translated; what the AI wrote is not
+  const tl = await p.evaluate(() => {
+    const li = [...document.querySelectorAll('.sx-proposal li.is-invalid')].at(-1), dlg = li.closest('dialog');
+    const read = () => ({ note: li.querySelector('.sx-proposal-note').textContent, op: li.querySelector('b').textContent, head: dlg.querySelector('[data-head]').textContent });
+    const en = read(); SOPHIA.i18n.set('es'); const es = read(); SOPHIA.i18n.set('en');
+    return { en, es, back: read() };
+  });
   await p.click('dialog.legacy-modal .primary');
   const pa = await p.evaluate((id) => ({ text: document.querySelector('[data-block-id="' + id + '"]')?.textContent, inserted: document.querySelector('#document').textContent.includes('Inserted by proposal.'), event: data.events.at(-1)?.type }), prop.operations[0].targetBlockId);
   ok(pv.items === 3 && pv.invalid === 1 && pa.text === 'PROPOSED REPLACEMENT TEXT.' && pa.inserted && pa.event === 'proposal-applied', 'agent proposal: preview, keep block ID, apply, record event', { pv, pa });
+  // ...and a filter keeps working: an <option> without value="…" took its translated text as value
+  const rv = await p.evaluate(async () => {
+    SOPHIA.i18n.set('es');
+    DocumentReview.open();
+    await new Promise((r) => setTimeout(r, 150));
+    const d = document.querySelector('dialog.review-workspace-v22'), f = d.querySelector('[data-filter]'), cards = () => d.querySelectorAll('[data-findings] article').length;
+    const all = cards(), opts = [...f.options].map((o) => o.value + '=' + o.textContent);
+    let sum = 0;
+    for (const o of [...f.options].filter((x) => x.value)) { f.value = o.value; f.dispatchEvent(new Event('change')); sum += cards(); }
+    d.querySelector('[data-close]').click();
+    SOPHIA.i18n.set('en');
+    return { all, sum, opts, back: document.querySelector('.sx-appbar [data-cmd=edit] .sx-label').textContent };
+  });
+  // Table Studio in Spanish: labels translated, the document's own cells shown as they are
+  // (the reference SOP has a cell "Save draft", which is also an interface text)
+  const ts = await p.evaluate(async () => {
+    const tables = area.querySelectorAll('.pagecontent table:not(.identity)').length;
+    if (!tables) return { tables };
+    SOPHIA.i18n.set('es');
+    getSelection().removeAllRanges();
+    TableStudio.open();
+    await new Promise((r) => setTimeout(r, 150));
+    const d = document.querySelector('dialog.table-studio-v26');
+    if (!d) { SOPHIA.i18n.set('en'); return { tables, open: false }; }
+    const cells = [...d.querySelectorAll('[data-preview] td > span, [data-preview] th > span')].map((s) => s.textContent);
+    const inDoc = new Set([...area.querySelectorAll('.pagecontent td, .pagecontent th')].map((c) => c.textContent || '—'));
+    const out = { tables, open: true, option: d.querySelector('[data-table] option').textContent, cells: cells.length,
+      asIs: cells.length > 0 && cells.every((t) => inDoc.has(t)), apply: d.querySelector('[data-apply]').textContent };
+    d.querySelector('[data-close]').click();
+    SOPHIA.i18n.set('en');
+    return out;
+  });
+  ok(tl.en.note === 'Block b-doesnotexist not found in this document.' && tl.es.note === 'El bloque b-doesnotexist no está en este documento.' && tl.back.note === tl.en.note &&
+    tl.es.op === tl.en.op && / · b-doesnotexist$/.test(tl.en.op) && tl.es.head === tl.en.head && /TEST-1 · test-agent · Clarify one sentence/.test(tl.en.head) &&
+    rv.all > 0 && rv.sum === rv.all && rv.opts.includes('Accessibility=Accesibilidad') && rv.opts.includes('Review=Revisar') && rv.back === 'Edit mode' &&
+    (ts.tables === 0 || (ts.open && /^Tabla 1( · |$)/.test(ts.option) && ts.asIs && ts.apply === 'Aplicar cambios de la tabla')),
+  'another interface language translates messages, never document or AI text; filters keep working', { tl, rv, ts });
 
   // Save draft (version unchanged)
   const d1 = await save(p, 'Draft', 'Automated test · draft');
@@ -535,6 +579,22 @@ async function save(p, mode, reason, verify = true) {
     upRevs.some((r) => /^Migration:Upgrade from sample-/.test(r)) && u.errors.length === 0,
     'an older SOPHIA file loaded by Upgrade… keeps its PID list as fingerprints and saves as a draft at once', { ...up0, saveEnabled: upSave, revisions: upRevs, errors: u.errors });
   await u.close();
+  // another document (other ID) whose PID list cannot be read: the open document does not change at
+  // all — before the fix its record was replaced and its content kept, a mix that a save would write
+  const broken = path.join(out, 'upgrade-broken-pid-list.html');
+  fs.writeFileSync(broken, olderSrc.split(olderId).join(olderId.replace(/\d+$/, '901')).replace(/(id="sophia-pid-registry">)[^<]*</, '$1{not json<'));
+  const ub = await open(ctx, file);
+  const state = () => ub.evaluate(() => ({ id: data.id, canon: SOPHIA.canonical(), pids: SOPHIA.pid.list().join(), revs: data.revisions.length,
+    pending: !!SOPHIA.migration.pending, toast: [...document.querySelectorAll('#sophia-toasts .toast')].map((t) => t.textContent).join(' | ') }));
+  const ub0 = await state();
+  const [fcb] = await Promise.all([ub.waitForEvent('filechooser'), ub.evaluate(() => SOPHIA.commands.run('upgrade'))]);
+  await fcb.setFiles(broken);
+  await ub.waitForFunction(() => /could not be read/.test([...document.querySelectorAll('#sophia-toasts .toast')].map((t) => t.textContent).join(' ')), null, { timeout: 15000 }).catch(() => {});
+  const ub1 = await state();
+  ok(ub1.id === ub0.id && ub1.canon === ub0.canon && ub1.pids === ub0.pids && ub1.revs === ub0.revs && ub1.pending === ub0.pending &&
+    /PID list of this file could not be read\. Nothing was changed\./.test(ub1.toast) && ub.errors.length === 0,
+    'Upgrade… with a file whose PID list cannot be read changes nothing', { id: ub1.id, same: ub1.canon === ub0.canon, toast: ub1.toast.slice(0, 160), errors: ub.errors });
+  await ub.close();
 
   await a.click('.sx-appbar [data-cmd=ai]');
   await a.waitForSelector('dialog.sx-ai-dialog');
