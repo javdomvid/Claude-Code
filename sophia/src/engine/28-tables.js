@@ -510,7 +510,7 @@ window.TableStudio = (() => {
       });
       if (ok) {
         close(true);
-        toast("Table updated. Undo is available. Export HTML to keep this revision.");
+        toast("Table updated. Undo is available; save to keep the change.");
       } else {
         invalid = true;
         q("error").textContent = "Table update failed. Close and reopen before retrying.";

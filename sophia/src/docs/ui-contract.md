@@ -1,4 +1,4 @@
-# SOPHIA V82 · Developer contract (firmware for the developer AI: Copilot, Claude, GPT…)
+# SOPHIA V83 · Developer contract (firmware for the developer AI: Copilot, Claude, GPT…)
 
 Use this when you change the EDITOR (not a document). It is embedded in every file
 (`#sophia-ui-contract`) and lives in the repository as `sophia/src/docs/ui-contract.md`.
@@ -44,7 +44,7 @@ Repository extras: `sophia/ARCHITECTURE.md` (full guide with recipes) and `sophi
 head styles: `fonts` (DM Sans, OFL) · `tokens` · `paper` (profile sheet + paper.common) ·
 `brand` (optional: the company's page adjustments) · one `ui:NN-name` per module stylesheet
 (name order) · `print` (last).
-body: zone markers + `main#document[data-sophia-zone=document]` · `#record` · `#sophia-pid-registry` ·
+body: zone markers + `main#document[data-sophia-zone=document]` · `#record` · `#sophia-pid-registry` (salted key fingerprints, never keys) ·
 `#sophia-brand` (company profile, when the file was built for a company) ·
 `script[data-sophia-doc]` (agent-brief, agent-instructions, ui-contract, changelog, proposal-schema) · `script[data-sophia-module]` in name order.
 The saved file is rebuilt from these pristine parts (a quine): what you put in a module is what
@@ -54,7 +54,8 @@ every saved copy carries.
 CORE · `00-core` namespace, utils, sanitizers, bus, `SOPHIA.ask`, toasts, assets, record `data`,
 `area`, versions · `05-editor` editable regions, undo, canonical content, `modal()`, views ·
 `08-i18n` language engine · `09-lang-xx` one dictionary per language.
-SAFETY · `10-session` PID session, dirty, recovery, discard · `12-transactions` `EditorTransactions.run`.
+SAFETY · `10-session` PID session, dirty, recovery, discard, PID registry (fingerprints) and the PID keys
+dialog · `12-transactions` `EditorTransactions.run`.
 DOCUMENT · `14-editor-commands` `EditorCommands` (text/paragraph commands; not the registry) ·
 `20-ids` block IDs · `30-layout-engine` A4 pagination · `57-numbering` heading numbers ·
 `58-blocks` move, established styles (`STYLES`), contents · `59-xref` cross-references ·
@@ -64,8 +65,9 @@ FEATURE · `16-media` images · `21-structure` · `22-history` History Studio ·
 replace panel · `28-tables` Table Studio · `32-layout-studio` · `34-library` · `36-checks` · `37-writing` writing checks ·
 `38-print` Print Studio · `40-table-resize` · `42-table-flow` · `50-persist` saving, receipt,
 serializer, migration, base version · `52-new-document` new document from this template ·
-`55-review` comments, TBC, checklist · `60-compare-proposals` compare, agent proposals (whole AI
-answers), document map, instructions for the AI · `62-docx` Word in/out.
+`55-review` comments (AI comments marked), TBC, checklist · `60-compare-proposals` compare, agent proposals
+(whole AI answers, pictures, comments, report), document map, instructions for the AI · `61-ai` the AI
+button: modes, the file for the AI, the answer dropped on the window · `62-docx` Word in/out.
 SHELL · `70-command-registry` `SOPHIA.commands` · `71-ui-kit` buttons, icons, menus, prefs ·
 `72-command-list` core commands · `73-view` zoom, focus, canvas, View panel · `74-appbar` ·
 `75-omnibox` (SHEET) · `76-main-panel` (MAIN) · `77-edit-panel` (RIBBON) · `78-side-panel`
@@ -101,18 +103,27 @@ The style gallery offers only `SOPHIA.blocks.STYLES` of each profile: no free st
 
 ## 6. Data
 Record (`#record`, format `sophia/77`): `id`, `status`, `documentVersion`, `revisions[]`
-(`version`, `draft`, `date`, `editorPID`, `mode`, `status`, `reason`, `engine`, `snapshot`),
-`events[]` (created, session-start, proposal-applied, base-version, …), `comments[]`, `settings.autoNumber`,
+(`version`, `draft`, `date`, `editorPID`, `mode`, `status`, `reason`, `engine`, `snapshot`, `ai` = the
+"Edited with AI" summary `{agents, modes, proposals, applied, rejected}` of the AI changes applied since
+the previous revision; comments alone do not count),
+`events[]` (created, session-start, proposal-applied with agent and mode, pid-registry, base-version, …),
+`comments[]` (an AI comment keeps `agent` and `proposalId`), `settings.autoNumber`,
 `createdFrom` (documents made with *New document from this template*: template ID, version, structure),
 `assets{KEY: dataURI}` (images stored once; snapshots use `sophia-asset:KEY`).
 Never edit `#record` by hand; the save path writes it.
+PID registry (`#sophia-pid-registry`): `{PID: "pbkdf2-sha256$600000$<salt>$<hash>"}` (PBKDF2-HMAC-SHA256,
+16-byte salt, base64), changed only through `SOPHIA.pid.add / change / remove` (each a `pid-registry`
+event). Files older than V83 kept the keys: `build.py` converts them when it builds, and the editor
+converts any key still in clear (a file that opens with one, or an older file loaded by *Upgrade an
+older SOPHIA file…*); nothing is written until the conversion ends. Never print, log or copy a key.
 Versions: Save draft keeps the number · Publish & save +0.01 · Big Validation next major .00 ·
 base version (`SOPHIA.persist.setBaseVersion`) only before the first publish.
 
 ## 7. Pending decisions (do not implement without the owner)
-- E: PID keys are a local convenience lock (visible in the file). How keys are stored, added
-  and changed is still to be decided.
+- E: done in V83 for the local lock — salted fingerprints and the PID keys dialog (add, change,
+  remove, fingerprint line). Still the owner's: real authentication or signature beyond declared
+  authorship (organisation sign-in, digital signature), which needs a server or a certificate.
 - F: integrity fingerprint of revisions (detect edits made outside SOPHIA).
-- W: rehearsal of the agent flow with the owner's AI assistant (instructions → document map →
-  answer → apply), with the test pack in `sophia/agent-kit/test-pack`.
+- W: rehearsal of the AI flow with the owner's assistant (AI button → file for the AI → answer
+  file → apply), with the Copilot agent (`sophia/agent-kit/copilot`) and the test pack.
 - V4 (suggestion mode / track changes) not decided. (R, new document from template: done in V82.)

@@ -28,3 +28,12 @@ dialog.legacy-modal textarea.sx-agent-text[readonly] { min-height: 0; font: 12px
   cursor: pointer;
 }
 .sx-agent-actions button:hover { background: var(--sx-surface-1); }
+/* V83 · answers with images, comments and a report */
+dialog.legacy-modal :is(.sx-proposal-missing, .sx-proposal-report)[hidden] { display: none !important; }
+.sx-proposal-image { max-width: 220px; max-height: 120px; object-fit: contain; justify-self: start; border: 1px solid var(--sx-outline); border-radius: var(--sx-r-xs); background: #fff; }
+.sx-proposal-context { font-size: 12px; color: var(--sx-ink-muted); quotes: "“" "”"; }
+.sx-proposal-missing { margin: 6px 0; padding: 8px 10px; border-radius: var(--sx-r-sm); background: var(--sx-attention-container); }
+.sx-proposal-missing p { margin: 0 0 4px !important; font-weight: 600; }
+.sx-proposal-report { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--sx-outline); border-radius: var(--sx-r-sm); }
+.sx-proposal-report summary { font: 600 13px/1.4 var(--sx-font); cursor: pointer; }
+.sx-proposal-report pre { max-height: 30vh; overflow: auto; margin: 8px 0; white-space: pre-wrap; font: 12px/1.5 var(--sx-font); color: var(--sx-ink); }

@@ -1,5 +1,53 @@
 # SOPHIA changelog
 
+## V83 (2026-12-05) — the AI button, answers with pictures, keys kept as fingerprints
+Same file format (`sophia/77`); older files open, and their PID keys become fingerprints.
+- **AI button** (`61-ai`, *Commands › Work with AI…*): six modes — Edit, Correct with material,
+  Create from PDF or Word, Review, Quick Card from the SOP, Translate. The person writes the request
+  (each mode shows an example) and downloads the **file for the AI** (`sophia.ai-request/1`,
+  `<ID>_AI.txt`; `_IA` / `_KI` in other interface languages) or copies its text: the task of the
+  mode, the request, the answer format, the instructions for any AI and the document map. It never
+  carries the PID registry, a key, a fingerprint, the history or the comments.
+- **Answers come back as a file**: drop the answer file (with its image files, if the pictures came
+  separately) anywhere on SOPHIA, or *Open the answer…* in the AI dialog; the whole answer pasted as
+  text still works. Several proposals in one answer open one after the other. The answer carries
+  `mode` and `requestId`; the `proposal-applied` event records the agent and the mode.
+- New proposal operations: `insertImage` (a figure with caption and alternative text AFTER a
+  paragraph, heading, list, table or figure; the picture in `assets` as a `data:` URI or as a
+  separate file with the same name; PNG, JPEG or WebP, at most 15 MB and 40 megapixels; never inside
+  a list item, table cell or caption), `addComment` (a comment marked AI in Comments) and `report`
+  (Review mode: shown with *Copy report* / *Download report*, never written into the document).
+  `SOPHIA.proposals.inspect()` decodes the pictures before validating.
+- **Edited with AI**: the next saved version after text changes from an AI answer is marked in
+  Versions and in the history, with agent and mode (`revisions[].ai`). Comments alone do not count.
+- **PID keys kept as fingerprints** (owner decision E, local part): the file keeps only a salted
+  fingerprint of each key (PBKDF2-HMAC-SHA256, 600,000 rounds, 16-byte salt) in
+  `#sophia-pid-registry` — never the key. Keys of older files are converted by `build.py` and by
+  *Upgrade an older SOPHIA file…* (and by any V83 file that still finds a key in clear when it
+  opens). *Commands › PID keys…* adds, changes or removes a PID (keys of at least 10 characters)
+  and copies the fingerprint line for whoever keeps the list; every change is a `pid-registry`
+  event; discarding the changes restores the list. A shorter key of an older file still works,
+  and starting to edit with it suggests changing it. PID is still declared authorship, not
+  identity.
+- **Copilot kit** (`sophia/agent-kit/copilot`): the *SOPHIA agent* in Agent Builder (name,
+  description, instructions, capabilities), six starter prompts (one per mode) and a recipe for
+  answer files with pictures taken from a Word or PDF file. The instructions for the AI grow to
+  ≈ 7,400 characters (Copilot's limit: 8,000).
+- Agent kit: six new examples (review with comments and report, picture inside the answer, picture
+  as a separate file, missing picture or picture inside a list, an answer with two proposals, review
+  of the Quick Card); `tools/validate-proposal.cjs` takes the answer's picture files after it; the
+  test pack adds review, pictures, translation and PID-keys scenarios.
+- *Upgrade an older SOPHIA file…* with a V77–V82 file now always prepares the Migration revision,
+  so *Save draft* writes it as a V83 file at once (before, it answered "No changes to save as a
+  draft." until something was edited).
+- All new texts translated (es, fr, it, de, pt), and the earlier translation gaps closed — also
+  ~90 messages and errors that stayed in English (saving, upgrading, Word import, comments,
+  tables…). A sentence inside a message ("Could not upgrade: {x}") is translated too; names and
+  numbers stay as they are. Messages that still spoke of "export HTML" now say "save".
+- The reference documents describe the AI flow.
+- Verified: unit 31/31 and functional 68/68 on the reference documents (30/30 and 67/67 without a
+  company profile); the owner's real documents rebuilt with V83 pass, and no output holds a key.
+
 ## V82 (2026-12-02) — new document from this template; agent flow for any AI assistant
 Same file format (`sophia/77`); older files open and work unchanged.
 - **New document from this template** (owner decision R; `52-new-document`, *Commands › New

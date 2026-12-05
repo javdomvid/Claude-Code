@@ -321,7 +321,7 @@ window.BlockIdentity = (() => {
         return;
       }
       reset();
-      toast("Stable identities updated. Undo is available; export HTML to retain them.");
+      toast("Stable identities updated. Undo is available; save to keep them.");
     };
     q("back").onclick = reset;
     q("refresh").onclick = reset;

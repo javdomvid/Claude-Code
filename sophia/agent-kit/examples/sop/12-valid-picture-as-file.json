@@ -1,0 +1,20 @@
+{
+  "schema": "sophia.proposal/1",
+  "documentId": "SOP-SYS-001",
+  "baseDocumentVersion": "1",
+  "proposalId": "SOP-SYS-001-2026-12-05-d",
+  "author": "SOPHIA agent (assistant without files)",
+  "mode": "create",
+  "intent": "Add the version chart after the save table",
+  "operations": [
+    {
+      "op": "insertImage",
+      "targetBlockId": "b-savetable1",
+      "asset": "figure-2.png",
+      "caption": "Figure 2 · How the version number grows (schematic).",
+      "alt": "Bar chart with four bars",
+      "reason": "Picture of the source",
+      "source": "Source document, page 3"
+    }
+  ]
+}

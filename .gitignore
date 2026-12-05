@@ -2,3 +2,6 @@ node_modules/
 
 # company profiles that must not be published (real companies): build with --brand <folder>
 sophia/brands/local/
+
+# Python caches (e.g. after running agent-kit/copilot/answer_file_recipe.py)
+__pycache__/

@@ -1,6 +1,6 @@
 # Traspaso V77 «super» → Copilot
 
-> **Versión actual: V82** (sección 10). Las secciones 1–4 describen la base V77 y se conservan como historia; lo vigente para la IA de desarrollo está en `copilot-instructions.md` y, dentro de cada HTML, en `#sophia-ui-contract`.
+> **Versión actual: V83** (sección 11). Las secciones 1–4 describen la base V77 y se conservan como historia; lo vigente para la IA de desarrollo está en `copilot-instructions.md` y, dentro de cada HTML, en `#sophia-ui-contract`.
 
 **Base vigente: SOPHIA V77.1** (`SOP_Editor_V77.1_SOPHIA.html`, `Quick_Card_Editor_V77.1_SOPHIA.html`).
 V77.1 = V77 + revisión del responsable (sección 5). El formato de archivo es el mismo (`sophia/77`).
@@ -162,7 +162,7 @@ Mismo formato de archivo (`sophia/77`); los archivos anteriores siguen funcionan
 - **Documentos de referencia neutros** (`sophia/samples`): SOP-SYS-001 «New SOP system declaration» y QC-SYS-001 «New SOP system at a glance». Texto inventado sobre el propio sistema de SOP, misma plantilla. Son la base de todo cambio, de las pruebas, de GitHub y del kit del agente.
 - **Perfiles:** `neutral` (logo genérico, por defecto) y `example` (empresa ficticia, para probar el cambio de empresa). Los de empresas reales van en `sophia/brands/local/` (git lo ignora) o se sacan de uno de sus archivos: `--brand <archivo.html>`; sus PID con `--pids-from <archivo.html>`.
 - **Para Copilot (agente de documentos):** el logo y el nombre de la empresa no son contenido; trabaja igual para cualquier empresa. **Para Copilot (desarrollo):** nada de empresa en `sophia/src`; guía en `sophia/brands/README.md` y receta «Adapt SOPHIA to a new company» en `sophia/ARCHITECTURE.md`.
-- Comprobado: tus documentos reales tal cual (49/49), con su propio perfil aplicado (50/50), y los de referencia con el perfil de dsm-firmenich (50/50).
+- Comprobado: tus documentos reales tal cual (49/49), con su propio perfil aplicado (50/50), y los de referencia con el perfil de tu empresa (50/50).
 
 ## 10. V82 — cualquier IA, documento nuevo desde plantilla y paquete de pruebas del agente (2 dic 2026)
 Mismo formato de archivo (`sophia/77`); los archivos anteriores siguen funcionando igual.
@@ -182,3 +182,25 @@ Mismo formato de archivo (`sophia/77`); los archivos anteriores siguen funcionan
 - Comprobado: documentos de referencia (unitarias 26/26, funcionales 56/56), tus documentos reales tal cual (55/55) y con su propio perfil (56/56); un documento nuevo creado desde tu SOP real conserva logo, perfil y lista de PID.
 
 Pendiente de decisión del responsable: **W**, **E**, **F**, **V4** y los puntos **3**, **6** y **8**.
+
+## 11. V83 — botón IA, respuestas con imágenes y claves PID como huella (5 dic 2026)
+Fase 1 de la «nueva opción 2» del plan de IA. Mismo formato de archivo (`sophia/77`); los archivos anteriores se abren y sus claves PID se convierten en huellas.
+
+| Punto | Qué hay ahora |
+|---|---|
+| **Botón IA** (`61-ai`) | Botón **IA** de la barra (y Comandos › «Work with AI…»). Seis modos: *Edit*, *Correct with material*, *Create from PDF or Word*, *Review*, *Quick Card from the SOP*, *Translate*. La persona escribe su petición (cada modo trae un ejemplo) y descarga el **archivo para la IA** (`<ID>_AI.txt`; `_IA`/`_KI` según el idioma de la interfaz) o copia su texto. |
+| **Archivo para la IA** (`sophia.ai-request/1`) | Tarea del modo, petición, formato de respuesta, las instrucciones para cualquier IA y el mapa del documento. **Nunca** el registro de PID, claves, huellas, historial ni comentarios (lo vigilan `unit.cjs` y `functional.cjs`). |
+| **Respuesta de la IA** | Un archivo de respuesta (`AI_answer.json`, `respuesta_IA.json`…, o `.txt`) que se **suelta sobre SOPHIA** con sus imágenes, o IA › «Open the answer…»; también la respuesta entera pegada. Varias propuestas en una respuesta se abren una detrás de otra. La respuesta lleva `mode` y `requestId`; el evento `proposal-applied` guarda agente y modo. |
+| **Operaciones nuevas** | `insertImage` (figura con pie y texto alternativo DESPUÉS de un bloque; imagen en `assets` como `data:` o como archivo aparte con el mismo nombre; PNG/JPEG/WebP ≤ 15 MB y 40 MP; nunca dentro de un elemento de lista, celda o pie), `addComment` (comentario marcado IA en Comentarios) y `report` (modo *Review*: se muestra con copiar/descargar, nunca entra en el documento). `SOPHIA.proposals.inspect()` decodifica las imágenes antes de validar. |
+| **«Edited with AI»** | La siguiente versión guardada tras aplicar cambios de texto de una IA queda marcada en Versiones y en el historial, con agente y modo (`revisions[].ai`). Solo comentarios no marcan. |
+| **Claves PID (decisión E, parte local)** | El archivo guarda solo una **huella con sal** de cada clave (PBKDF2-HMAC-SHA256, 600.000 rondas, sal de 16 bytes) en `#sophia-pid-registry`; las claves de archivos anteriores se convierten con `build.py` y con «Upgrade an older SOPHIA file…» (Actualizar un archivo SOPHIA antiguo…), que trae contenido, historial y lista de PID. Comandos › «PID keys…»: añadir, cambiar o quitar un PID (mínimo 10 caracteres) y copiar la línea de huella para quien administra la lista; cada cambio es un evento `pid-registry`; descartar los cambios restaura la lista. Una clave antigua de menos de 10 caracteres sigue funcionando, y al empezar a editar con ella SOPHIA sugiere cambiarla. |
+| **Kit para Copilot** | `sophia/agent-kit/copilot`: crear el *Agente SOPHIA* en Agent Builder (nombre, descripción, instrucciones ≈ 7.400 de 8.000 caracteres, capacidades), seis frases de inicio (una por modo) y `answer_file_recipe.py` (para que la IA saque las imágenes de un Word o PDF y escriba el archivo de respuesta). |
+| **Kit del agente y pruebas** | Seis ejemplos nuevos (revisión con comentarios e informe, imagen dentro de la respuesta, imagen como archivo, imagen que falta o dentro de una lista, respuesta con dos propuestas, revisión de la Quick Card); `validate-proposal.cjs` acepta los archivos de imagen después de la respuesta; paquete de pruebas con escenarios de revisión, imágenes, traducción y claves PID. |
+| **Actualizar un archivo antiguo** | «Upgrade an older SOPHIA file…» con un archivo V77–V82 prepara siempre la revisión de migración: *Guardar borrador* lo escribe como V83 al momento (antes respondía «No hay cambios que guardar como borrador» hasta editar algo). |
+| **Idiomas** | Todos los textos nuevos traducidos (es, fr, it, de, pt) y cerrados los huecos de traducción anteriores, también ~90 avisos y errores que seguían en inglés (guardar, actualizar, importar Word, comentarios, tablas…). Una frase dentro de un aviso («Could not upgrade: {x}») también se traduce; nombres y números quedan igual. |
+
+- **Para la IA de contenido:** trabajar con el archivo para la IA (tarea + reglas + mapa) y devolver un archivo de respuesta; imágenes solo del material (nunca generadas); en *Review* solo `addComment` + `report`.
+- **Para la IA de desarrollo:** reglas 6 quinquies, 6 sexies, 9 y 10 de `copilot-instructions.md`; receta «Add or change an AI mode» y «Change how PID keys are kept» en `sophia/ARCHITECTURE.md`.
+- Comprobado en los documentos de referencia: unitarias 31/31 y funcionales 68/68 (30/30 y 67/67 sin perfil de empresa); tus documentos reales reconstruidos con V83 pasan y ninguna salida guarda una clave.
+
+Pendiente de decisión del responsable: **W**, **F**, **V4**, los puntos **3**, **6** y **8**, y la parte 2 de **E** (autenticación real: inicio de sesión de la organización o firma digital).

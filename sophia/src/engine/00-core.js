@@ -29,7 +29,7 @@
 'use strict';
 
 const SOPHIA = (window.SOPHIA = window.SOPHIA || {});
-SOPHIA.engine = 'V82';
+SOPHIA.engine = 'V83';
 SOPHIA.profile =
   document.documentElement.dataset.profile ||
   (document.querySelector('#document .qc-hero') ? 'quick-card' : 'sop');

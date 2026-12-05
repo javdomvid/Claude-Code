@@ -10,7 +10,7 @@
  * EXPORTS  nothing (registers into SOPHIA.commands)
  * USES     EditorCommands, EditorSession, EditorMedia, SOPHIA.{tables, blocks, qc, docx,
  *          proposals, compare, comments, tbc, find, numbering, persist, versions, stats, xref,
- *          brand, newDocument},
+ *          brand, newDocument, pid, ai},
  *          PrintStudio42, LayoutStudio, TableFlow, ImageLibrary, DocumentReview,
  *          BlockIdentity, SophiaFlow, openHistoryStudio, exportPID, downloadCurrentCopy,
  *          setDocumentView, modal, side, SOPHIA.i18n, SOPHIA.ui.{view, sidePanel, editPanel,
@@ -39,9 +39,12 @@
   R('recover', 'Recover local draft', 'Document', 'recover', () => EditorSession.recover(), true);
   R('discard', 'Discard session changes', 'Document', 'discard', () => EditorSession.discard(), true);
   R('newDocument', 'New document from this template…', 'Document', 'newdoc', () => SOPHIA.newDocument.open());
+  R('pidKeys', 'PID keys…', 'Document', 'key', () => SOPHIA.pid.dialog());
   R('upgrade', 'Upgrade an older SOPHIA file…', 'Document', 'upgrade', () => SOPHIA.persist.upgradeFromFile(), false, { when: () => !EditorSession.get().pid, why: 'Finish or discard the editing session first.' });
   R('print', 'Print Studio / PDF', 'Output', 'print', () => PrintStudio42.open(), false, { keys: 'Ctrl+P' });
   R('exportDocx', 'Export Word review copy (.docx)', 'Output', 'docxOut', () => SOPHIA.docx.exportFile());
+  R('ai', 'Work with AI…', 'Agent', 'ai', () => SOPHIA.ai.dialog());
+  R('aiAnswer', 'Open the AI answer…', 'Agent', 'docxIn', () => SOPHIA.ai.chooseAnswer());
   R('aiInstructions', 'Instructions for the AI…', 'Agent', 'brief', () => SOPHIA.proposals.instructionsDialog());
   R('exportMap', 'Document map for the AI…', 'Agent', 'map', () => SOPHIA.proposals.mapDialog());
   R('applyProposal', 'Apply agent proposal…', 'Agent', 'agent', () => SOPHIA.proposals.open(), true);

@@ -2,7 +2,7 @@
  * SOPHIA · 74-appbar                                   layer: SHELL (top bar)
  * ----------------------------------------------------------------------------
  * PURPOSE  The glass app bar: brand · document title · version chip · status chip
- *          (with its popover) · [omnibox slot] · History · Edit | Save draft ▾ ·
+ *          (with its popover) · [omnibox slot] · History · Edit | Save draft ▾ · AI ·
  *          Focus · View · Canvas · Language · Main panel · Sidebar · Edit panel.
  * OWNS     SOPHIA.ui.appbar and the elements above (not the omnibox: 75-omnibox).
  * EXPORTS  SOPHIA.ui.appbar.{el, ident, actions, refresh(session), statusPopover(),
@@ -55,6 +55,7 @@ SOPHIA.ui.appbar = (() => {
   saveMore.append(icon('chevron'));
   saveMore.onclick = () => menu(saveMore, ['publish', 'bigValidation', '-', 'baseVersion', 'downloadCopy', 'recover', 'discard']);
   saveSplit.append(saveMain, saveMore);
+  const aiBtn = button('ai', { short: 'AI', cls: 'sx-btn-tonal sx-btn-ai' }); // Work with AI (61-ai)
   const focusBtn = button('focus', { short: 'Focus', cls: 'sx-btn-text' });
   const viewBtn = U.el('button', 'sx-btn sx-btn-text');
   viewBtn.type = 'button';
@@ -82,7 +83,7 @@ SOPHIA.ui.appbar = (() => {
   ribbonBtn.type = 'button';
   ribbonBtn.dataset.cmd = 'ribbonMode';
   ribbonBtn.onclick = () => SOPHIA.ui.editPanel.cycle();
-  actions.append(historyBtn, editBtn, saveSplit, focusBtn, viewBtn, canvasBtn, langBtn, sep, mainBtn, sideBtn, ribbonBtn);
+  actions.append(historyBtn, editBtn, saveSplit, aiBtn, focusBtn, viewBtn, canvasBtn, langBtn, sep, mainBtn, sideBtn, ribbonBtn);
 
   /* ---------- status popover (click on the status chip) ---------- */
   function statusPopover() {

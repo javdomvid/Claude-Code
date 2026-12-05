@@ -29,7 +29,7 @@ SOPHIA.ui.mainPanel = (() => {
     { name: 'Assets', tone: 'assets', items: ['imageLibrary', 'tableStudio', 'importDocx'] },
     { name: 'Save & publish', tone: 'save', items: ['edit', 'saveDraft', 'publish', 'bigValidation', 'discard'] },
     { name: 'Output', tone: 'output', items: ['print', 'downloadCopy', 'exportDocx', 'newDocument'] },
-    { name: 'Agent', tone: 'agent', items: ['exportMap', 'applyProposal'] } // instructions: in the map dialog and the Commands
+    { name: 'Agent', tone: 'agent', items: ['ai', 'exportMap', 'applyProposal'] } // instructions: in the map dialog and the Commands
   ];
   const MAIN_SHORT = {
     outline: 'Outline', find: 'Find', structure: 'Structure', layoutStudio: 'Layout', versions: 'Changes',
@@ -37,7 +37,7 @@ SOPHIA.ui.mainPanel = (() => {
     tableStudio: 'Tables', importDocx: 'Import .docx', edit: 'Edit mode', saveDraft: 'Save draft',
     publish: 'Publish & save', bigValidation: 'Big Validation', discard: 'Discard', print: 'Print',
     downloadCopy: 'Download', exportDocx: 'Word copy', newDocument: 'New',
-    brief: 'Brief', exportMap: 'Map', applyProposal: 'Proposal'
+    brief: 'Brief', ai: 'AI', exportMap: 'Map', applyProposal: 'Proposal'
   };
   const mainEl = runtime(U.el('div', 'sx-main'));
   mainEl.setAttribute('role', 'toolbar');

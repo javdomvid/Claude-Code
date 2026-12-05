@@ -1,0 +1,17 @@
+{
+  "schema": "sophia.proposal/1",
+  "proposalId": "QC-SYS-001-2026-12-05-r",
+  "documentId": "QC-SYS-001",
+  "baseDocumentVersion": "1",
+  "author": "SOPHIA agent (Copilot)",
+  "mode": "review",
+  "intent": "Review of the Quick Card",
+  "operations": [
+    {
+      "op": "addComment",
+      "targetBlockId": "b-qccardtx04",
+      "text": "This card is still pending: who confirms the AI use policy?"
+    }
+  ],
+  "report": "Review of QC-SYS-001 V1\n1. The card \"AI use policy\" is pending (to be confirmed).\n2. Document Owner is TO BE CONFIRMED.\nThe save table matches the SOP."
+}

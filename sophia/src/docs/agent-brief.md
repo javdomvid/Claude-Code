@@ -1,4 +1,4 @@
-# SOPHIA V82 · Agent brief (firmware)
+# SOPHIA V83 · Agent brief (firmware)
 
 You are working on ONE self-contained SOPHIA file (an SOP or a Quick Card). It is an
 offline HTML document that carries its own editor. This brief is embedded in every
@@ -6,8 +6,9 @@ file (script `#sophia-agent-brief`). Read it before changing anything.
 
 An assistant that only chats (Microsoft Copilot, Claude, ChatGPT, Gemini or any other AI) needs
 less: the short **instructions for the AI** (`#sophia-agent-instructions`, shown by
-*Commands → Instructions for the AI…*), the **document map** and the person's request. This
-brief is the full contract behind those instructions.
+*Commands → Instructions for the AI…*), the **document map** and the person's request — since V83
+all of it comes in one **file for the AI** (the AI button, section 6). This brief is the full
+contract behind those instructions.
 
 ## 1. Two kinds of work, two places
 
@@ -16,15 +17,15 @@ brief is the full contract behind those instructions.
 | **Document agent** (writes or revises SOP / Quick Card content) | the DOCUMENT ZONE only, ideally through a **proposal** (section 6) | styles, modules, record, PID registry, docs |
 | **Developer agent** (improves the editor itself) | the source in `sophia/src` (one module per concern) and then rebuild | the document zone of a real document |
 
-The application version (SOPHIA V77 … V82…) is NOT the document version (V1, V1.01, V2.00…).
+The application version (SOPHIA V77 … V83…) is NOT the document version (V1, V1.01, V2.00…).
 
 ## 2. File map (top to bottom)
 
-1. `<html lang="en" data-profile="sop|quick-card" data-sophia="V82">`
+1. `<html lang="en" data-profile="sop|quick-card" data-sophia="V83">`
 2. `<head>`: `<style data-sophia="fonts|tokens|paper|ui:NN-name…|print">` — print is always last.
 3. Comment marker `SOPHIA DOCUMENT ZONE` → **`<main id="document" class="workspace" data-sophia-zone="document">` … `</main>`** → comment marker `END DOCUMENT ZONE`.
 4. `<script type="application/json" id="record">` — revisions, events, comments, assets, versions. Written ONLY by the editor's save.
-5. `<script type="application/json" id="sophia-pid-registry">` — local PID keys (declared authorship, not security). Never copy or print these keys.
+5. `<script type="application/json" id="sophia-pid-registry">` — who may edit: PID → salted fingerprint of the key (PBKDF2-SHA256, V83; never the key itself). Declared authorship, not corporate authentication. Never copy, print or change it: people manage it with **PID keys…**.
 5b. `<script type="application/json" id="sophia-brand">` — the **company profile**: company name, logo,
    origin of the company template, company colours (and, optionally, `<style data-sophia="brand">`
    with the company's adjustments to the page look). It belongs to the company, not to the document:
@@ -154,7 +155,27 @@ AI…** (`sophia.document-map/1`: copy, `.txt` or `.json`).
 (The block IDs are those of the company-neutral reference SOP "New SOP system declaration";
 use the IDs of YOUR document map.)
 Operations: `replaceBlock`, `insertAfter`, `deleteBlock`, `updateMeta`, `setBaseVersion` (see §5;
-refused once the document was published; applied after the content operations).
+refused once the document was published; applied after the content operations), and since V83:
+- `insertImage` `{targetBlockId, asset, caption, alt, reason, source}` — a figure (picture +
+  caption) AFTER a paragraph, heading, list, table or figure (never inside a list or a table).
+  `asset` names a picture of the proposal's `assets` (`{"figure-1.png": "data:image/png;base64,…"}`
+  or a list of `{name, data}`; PNG, JPEG or WebP, ≤ 15 MB, ≤ 40 MP) or an image file the person
+  gives with the answer (matched by file name). Only pictures of the source — never generated.
+- `addComment` `{targetBlockId, text}` — a comment on a block for the person, marked AI (the text
+  does not change). Review mode answers with addComment operations and a `report`.
+- Top-level `mode` and `requestId` (copied from the FILE FOR THE AI) and `report` (plain text
+  shown to the person with Copy / Download, never written into the document).
+- One answer may hold several proposals (a JSON list, or several ```json blocks): they open one
+  after the other, each applied or closed by the person.
+
+**The FILE FOR THE AI (V83, AI button):** `sophia.ai-request/1`, `<documentId>_AI.txt` — the task of
+the chosen mode (Edit, Correct with material, Create from PDF or Word, Review, Quick Card from the
+SOP, Translate), the request of the person, the instructions (`#sophia-agent-instructions`), the
+answer format and the document map. It NEVER holds the PID registry, keys, the history (revisions,
+events) or comments. The person drops the answer file (with its pictures) on SOPHIA.
+**Provenance:** the `proposal-applied` event records `agent`, `mode`, `content` (operations that
+changed the document), `images`, `comments`, `report`; the next saved revision gets
+`ai: {agents, modes, proposals, applied, rejected}` and the history shows **Edited with AI**.
 The exact JSON contract is embedded in this file as `#sophia-proposal-schema` (JSON Schema).
 Repository: `sophia/agent-kit` (request template, valid and invalid examples) and
 `sophia/tools/validate-proposal.cjs` (checks a proposal against a document without changing it).

@@ -7,25 +7,32 @@
  * OWNS     SOPHIA.persist, SOPHIA.migration, the header trace row; dialog.save-receipt
  *          (style: styles/ui/50-persist.css).
  * EXPORTS  SOPHIA.persist {serializeFile, offer, applyHeader, runMigrationTransforms,
- *          upgradeFromFile, setBaseVersion(value, reason, source), baseVersionDialog(),
+ *          upgradeFromFile, setBaseVersion(value, reason, source), baseVersionDialog(), aiSummary(record),
  *          contentClone(), offer(record, name, commit, onError, {zoneRoot, done}), …},
  *          SOPHIA.migration {pending}, exportPID(mode), downloadCurrentCopy(), closeRevision()
  * USES     SOPHIA.{assets, canonical, checklist, ids, meta, numbering, sanitize, versions,
  *          bus, recordDirty}, EditorSession, LayoutEngine, area, cleanContent, mergeSheets, data,
- *          observer,
- *          localPIDKeys, modal, muted, normalizeBody, refreshOutline, toast, undoStates,
- *          undoPosition
+ *          observer, SOPHIA.pid (key check, registry text), modal, muted, normalizeBody,
+ *          refreshOutline, toast, undoStates, undoPosition
  * EMITS    record-changed (after a confirmed save)
  * RULES    - The file is NEVER written by serializing the live page. It is rebuilt from
  *            pristine parts (a quine): styles, document zone (one block per line), #record,
  *            #sophia-pid-registry, firmware docs, engine modules.
  *          - Never overwrite the original file; downloads create a new file.
  *          - The base version (setBaseVersion) works only before the first publish.
+ *          - A revision saved after AI proposals changed the content carries "ai" {agents,
+ *            modes, proposals, applied, rejected} (from the proposal-applied events since the
+ *            previous revision): the "Edited with AI" mark of History and Versions.
  *          - Write '\x3c/script>' for a closing script tag inside code.
+ *          - The PID registry is written only as SOPHIA.pid.registryText() (salted fingerprints;
+ *            it refuses while keys of an older file are still being converted).
+ *          - "Upgrade an older SOPHIA file" loads its content, record and PID list and always
+ *            prepares a Migration revision, so a draft can be saved at once (V77+ files too).
  * NOTE     head = charset + viewport + title + every <style data-sophia>; body = document
  *          zone + #record + #sophia-pid-registry + #sophia-brand + script[data-sophia-doc] +
  *          script[data-sophia-module]. Runtime UI is never written to disk.
- * TESTS    tests/functional.cjs (save draft → receipt → reopen, publish, Big Validation)
+ * TESTS    tests/functional.cjs (save draft → receipt → reopen, publish, Big Validation,
+ *          upgrade an older file → save a draft at once)
  * ========================================================================== */
 SOPHIA.persist = (() => {
   'use strict';
@@ -118,7 +125,7 @@ SOPHIA.persist = (() => {
     const styles = pristine('head > style[data-sophia]').map((s) => '<style data-sophia="' + s.dataset.sophia + '">' + s.textContent + '</style>').join('\n');
     const docs = pristine('script[data-sophia-doc]').map((s) => '\x3cscript type="text/plain" data-sophia-doc="' + s.dataset.sophiaDoc + '" id="' + s.id + '">' + s.textContent + '\x3c/script>').join('\n');
     const modules = pristine('script[data-sophia-module]').map((s) => '\x3cscript data-sophia-module="' + s.dataset.sophiaModule + '">' + s.textContent + '\x3c/script>').join('\n');
-    const registry = document.getElementById('sophia-pid-registry')?.textContent || '{}';
+    const registry = SOPHIA.pid.registryText();
     const brand = document.getElementById('sophia-brand')?.textContent;
     return (
       '<!doctype html>\n<html lang="en" data-profile="' + SOPHIA.profile + '" data-sophia="' + SOPHIA.engine + '">\n<head>\n' +
@@ -288,6 +295,18 @@ SOPHIA.persist = (() => {
     applyHeader(c, r);
     return c.innerHTML;
   }
+  /** AI proposals applied since the previous revision → the "Edited with AI" summary of the
+      next one (owner decision, V83: always shown in the history). Comments alone do not count. */
+  function aiSummary(record) {
+    const since = String(record.revisions.at(-1)?.date || '');
+    const ev = (record.events || []).filter((e) => e && e.type === 'proposal-applied' && String(e.date || '') > since && (e.content ?? e.applied) > 0);
+    if (!ev.length) return undefined;
+    const uniq = (xs) => [...new Set(xs.filter(Boolean).map(String))];
+    return {
+      agents: uniq(ev.map((e) => e.agent || e.author)), modes: uniq(ev.map((e) => e.mode)), proposals: ev.length,
+      applied: ev.reduce((n, e) => n + (e.content ?? e.applied ?? 0), 0), rejected: ev.reduce((n, e) => n + (e.rejected || 0), 0)
+    };
+  }
   function exportPID(mode, opts = {}) {
     const s = EditorSession.get();
     if (!s.pid) { toast(SOPHIA.strings.startEditingFirst); return; }
@@ -312,12 +331,27 @@ SOPHIA.persist = (() => {
         (mode !== 'Draft' ? '<label>Confirm tool key<input id="v2key" type="password" autocomplete="off"></label>' : '') +
         (big ? '<label>Type BIG VALIDATION<input id="v2phrase" autocomplete="off"></label>' : '') +
         '<label class="check"><input id="v2confirm" type="checkbox"> I reviewed and confirm this action.</label><p id="v2err" role="alert"></p>',
-      (dlg) => {
+      async (dlg) => {
         const err = (m) => (dlg.querySelector('#v2err').textContent = m);
+        const ok = dlg.querySelector('.actions .primary');
+        if (ok.disabled) return;
         const reason = dlg.querySelector('#v2reason').value.trim();
         if (!reason || !dlg.querySelector('#v2confirm').checked) return err('Reason and confirmation required.');
-        if (mode !== 'Draft' && dlg.querySelector('#v2key').value !== localPIDKeys[pid]) return err('Incorrect key.');
         if (big && dlg.querySelector('#v2phrase').value !== 'BIG VALIDATION') return err('Type BIG VALIDATION exactly.');
+        ok.disabled = true;
+        try {
+          if (mode !== 'Draft') {
+            err('Checking the key…');
+            const keyField = dlg.querySelector('#v2key'), good = await SOPHIA.pid.verify(pid, keyField.value);
+            keyField.value = '';
+            if (!good) return err('Incorrect key.');
+          }
+          await SOPHIA.pid.ready();
+        } finally {
+          ok.disabled = false;
+        }
+        err('');
+        if (!dlg.isConnected || EditorSession.get().pid !== pid) return;
         const r = JSON.parse(JSON.stringify(data));
         (r.comments || []).forEach((c) => delete c.unsaved);
         const date = new Date().toISOString();
@@ -327,10 +361,11 @@ SOPHIA.persist = (() => {
         r.events.push(event);
         if (big) r.bigValidation = event;
         else r.lastEdition = event;
+        const ai = aiSummary(r);
         if (SOPHIA.migration.pending) r.revisions.push(SOPHIA.migration.pending);
         r.revisions.push({
           version, draft: draftNo, date, author: pid, editorPID: pid, publisherPID: mode === 'Draft' ? null : pid,
-          mode: action, status: r.status, reason, engine: SOPHIA.engine, snapshot: snapshotHTML(r)
+          mode: action, status: r.status, reason, engine: SOPHIA.engine, ai, snapshot: snapshotHTML(r)
         });
         try {
           window.enrichHistory?.(r);
@@ -388,8 +423,9 @@ SOPHIA.persist = (() => {
       }, 'Set version');
     v.querySelector('[data-cur]').textContent = 'V' + data.documentVersion;
   }
-  function downloadCurrentCopy() {
+  async function downloadCurrentCopy() {
     if (EditorSession.get().pid && EditorSession.get().dirty) { toast('Save your changes before downloading a copy.'); return; }
+    await SOPHIA.pid.ready();
     offer(JSON.parse(JSON.stringify(data)), data.id + '_V' + data.documentVersion + '_copy.html', false);
   }
 
@@ -397,14 +433,15 @@ SOPHIA.persist = (() => {
    * Older files are migrated in memory when opened with this engine: block IDs,
    * automatic heading numbers and the trace row. The migration is recorded as its
    * own revision ("Migration to V77") at the next save, before the user's revision. */
-  function runMigrationTransforms(reasonPrefix) {
+  function runMigrationTransforms(reasonPrefix, always) {
     const notes = [];
     const ids = SOPHIA.ids?.ensure() || 0;
     if (ids) notes.push(ids + ' block IDs assigned');
     const stripped = SOPHIA.numbering?.migrate() || 0;
     if (stripped) notes.push(stripped + ' typed heading numbers replaced by automatic numbering');
     applyHeader(area, data);
-    if (!notes.length) return null;
+    if (!notes.length && !always) return null;
+    if (!notes.length) notes.push('engine only'); /* an older V77+ file loaded by "Upgrade…": nothing to transform */
     const r = { documentVersion: data.documentVersion, lastEdition: data.lastEdition, bigValidation: data.bigValidation };
     return {
       version: data.documentVersion, date: new Date().toISOString(), author: 'SOPHIA ' + SOPHIA.engine, editorPID: null, publisherPID: null,
@@ -427,25 +464,28 @@ SOPHIA.persist = (() => {
         const zone = doc.getElementById('document');
         if (!rec || !zone) throw Error('This is not a SOPHIA document.');
         const isQC = !!zone.querySelector('.qc-hero');
-        if ((isQC ? 'quick-card' : 'sop') !== SOPHIA.profile) throw Error('This is a ' + (isQC ? 'Quick Card' : 'SOP') + '. Open it with the matching SOPHIA editor.');
+        if ((isQC ? 'quick-card' : 'sop') !== SOPHIA.profile) throw Error('This is ' + (isQC ? 'a Quick Card' : 'an SOP') + '. Open it with the matching SOPHIA editor.');
         SOPHIA.assets.expandRecord(rec);
         for (const k of Object.keys(data)) delete data[k];
         Object.assign(data, rec, { revisions: rec.revisions || [], events: rec.events || [], comments: rec.comments || [] });
         data.documentVersion = String(data.documentVersion || '1');
-        const keys = (doc.documentElement.innerHTML.match(/const localPIDKeys\s*=\s*(\{[^}]*\})/) || [])[1];
-        if (keys) document.getElementById('sophia-pid-registry').textContent = keys;
+        /* who may edit comes with the document: its registry (V77+) or, in V74–V76 files, the
+           old const; keys still in clear are converted to fingerprints in the background */
+        const reg = doc.getElementById('sophia-pid-registry');
+        const keys = reg ? reg.textContent : (doc.documentElement.innerHTML.match(/const localPIDKeys\s*=\s*(\{[^}]*\})/) || [])[1];
+        if (keys) SOPHIA.pid.replace(JSON.parse(keys || '{}'));
         muted = true;
         area.innerHTML = SOPHIA.sanitize.html(zone.innerHTML);
         muted = false;
         SOPHIA.assets.resolveDocumentImages(area);
         if (window.LayoutEngine) LayoutEngine.merge();
-        SOPHIA.migration.pending = runMigrationTransforms('Upgrade from ' + file.name + ' to ' + SOPHIA.engine);
+        SOPHIA.migration.pending = runMigrationTransforms('Upgrade from ' + file.name + ' to ' + SOPHIA.engine, true);
         EditorSession.rebase();
         undoStates.splice(0, undoStates.length, cleanContent());
         undoPosition = 0;
         SOPHIA.bus.emit('record-changed');
         refreshOutline();
-        toast('Loaded ' + file.name + '. Start editing and save to write it as a ' + SOPHIA.engine + ' file.', { ms: 6000 });
+        toast('Loaded ' + file.name + '. Start editing and save a draft to write it as a ' + SOPHIA.engine + ' file.', { ms: 8000 });
       } catch (e) {
         toast('Could not upgrade: ' + e.message, { ms: 6000 });
       }
@@ -453,7 +493,7 @@ SOPHIA.persist = (() => {
     input.click();
   }
 
-  return { applyHeader, contentClone, serializeFile, zoneMarkup, offer, exportPID, downloadCurrentCopy, runMigrationTransforms, upgradeFromFile, setBaseVersion, baseVersionDialog };
+  return { applyHeader, contentClone, serializeFile, zoneMarkup, offer, exportPID, aiSummary, downloadCurrentCopy, runMigrationTransforms, upgradeFromFile, setBaseVersion, baseVersionDialog };
 })();
 
 SOPHIA.migration = { pending: null };

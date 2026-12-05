@@ -1,4 +1,4 @@
-# SOPHIA V82 — source
+# SOPHIA V83 — source
 
 The SOPHIA single-file editors (SOP and Quick Card) built from readable source.
 No patch layers: every concern is one module in `src/engine` (with its look in
@@ -8,7 +8,8 @@ them plus a document's content.
 > Company-neutral: the engine never names a company. Everything company-specific (logo, name,
 > template origin, colours) is a **company profile** in `brands/` applied at build time.
 > Real company documents, profiles and PID keys are **not** stored here; the reference
-> documents in `samples/` ("New SOP system declaration") are invented and use a demo PID.
+> documents in `samples/` ("New SOP system declaration") are invented and use a demo PID. Since
+> V83 a built or saved file keeps only a salted fingerprint of each PID key, never the key.
 
 **Start here:** [`ARCHITECTURE.md`](ARCHITECTURE.md) (layers, how a change flows, safety net,
 recipes) · [`MODULES.md`](MODULES.md) (module map, generated from the module cards).
@@ -25,21 +26,25 @@ sophia/
   tools/snapshot.cjs       records 46 interface states and diffs two builds (use when moving code)
   tools/finalize.cjs       opens a build headless and writes it already upgraded (Migration revision)
   tools/check.sh           the whole safety net on the fictional samples in one command (also CI)
-  tools/validate-proposal.cjs  checks an AI proposal (JSON, or the whole AI answer saved as .txt)
-                           against a document (schema + editor checks)
-  tests/unit.cjs           26 fast checks of the pure rules (versions, sanitizer, IDs, languages,
-                           writing checks, AI answers, document map, new document…)
-  tests/functional.cjs     56 end-to-end checks (Chromium): panels, editing, undo, comments, TBC,
+  tools/validate-proposal.cjs  checks an AI answer (JSON or the whole answer saved as .txt, with its
+                           picture files) against a document (schema + editor checks)
+  tests/unit.cjs           31 fast checks of the pure rules (versions, sanitizer, IDs, languages,
+                           writing checks, AI answers, document map, new document, PBKDF2 key
+                           fingerprints, the file for the AI, answers with pictures…)
+  tests/functional.cjs     68 end-to-end checks (Chromium): panels, editing, undo, comments, TBC,
                            studios, cross-references, proposals, save/verify/reopen, versions,
-                           base version, new document from a template, languages, .docx, print
+                           base version, new document from a template, languages, .docx, print,
+                           the AI button and its file, answers with pictures, "Edited with AI",
+                           the PID keys dialog, upgrading an older file, no key in any output
   tests/performance.cjs    long-document budgets (open, pagination, re-flow, refill, save)
   samples/                 company-neutral REFERENCE documents: SOP-SYS-001 "New SOP system
                            declaration" + QC-SYS-001 (demo PID, not a secret); make_samples.py,
                            make_long.py (~40-page document for performance). Develop with these.
   brands/                  company profiles: neutral (default), example (fictional); real ones in
                            brands/local/ (ignored by git). See brands/README.md
-  agent-kit/               for any AI assistant (Copilot, Claude, ChatGPT…): set-up, request
-                           template, valid/invalid example proposals, test pack (test-pack/)
+  agent-kit/               for any AI assistant (Copilot, Claude, ChatGPT…): set-up, the AI
+                           button flow, valid/invalid example answers (pictures in .files/),
+                           the SOPHIA agent for Copilot (copilot/), test pack (test-pack/)
   package.json             pins Playwright for CI (local runs can use a global Playwright)
   src/
     engine/NN-name.js      modules in load order; each starts with its module card
@@ -60,14 +65,14 @@ bash sophia/tools/check.sh            # add --quick to skip the functional and p
 # Architecture check (also runs inside build.py)
 python3 sophia/tools/lint.py            # add --map to regenerate MODULES.md
 
-# Build from any SOPHIA document (V74–V82; SOP or Quick Card), then deliver it upgraded
+# Build from any SOPHIA document (V74–V83; SOP or Quick Card), then deliver it upgraded
 python3 sophia/build.py <document.html> <out.html> [--brand <profile-folder|company-file.html>] [--pids-from <file.html>]
 node sophia/tools/finalize.cjs <out.html> <final.html>
 
 # Test (Node 18+, Playwright with Chromium); exit code 1 on any FAIL
 node sophia/tests/unit.cjs <final.html>
 node sophia/tests/functional.cjs <final.html> [outDir]
-node sophia/tools/validate-proposal.cjs <final.html> <proposal.json | answer.txt>
+node sophia/tools/validate-proposal.cjs <final.html> <proposal.json | answer.txt> [pictures…]
 
 # When you move or split code: the interface must stay identical
 node sophia/tools/snapshot.cjs <before.html> before.json
@@ -89,3 +94,5 @@ for those versions only.
 6. Offline only: no CDN, no network, fonts and images embedded.
 7. Interface texts in English in the code; translations in every `09-lang-xx` dictionary.
 8. Lint, build, unit, functional (and snapshot when moving code) before handing over.
+9. Never print, log or copy a PID key; files keep salted fingerprints only, and the file for the AI
+   never carries the PID registry, history or comments.

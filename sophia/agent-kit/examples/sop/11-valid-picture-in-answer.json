@@ -1,0 +1,24 @@
+{
+  "schema": "sophia.proposal/1",
+  "documentId": "SOP-SYS-001",
+  "baseDocumentVersion": "1",
+  "proposalId": "SOP-SYS-001-2026-12-05-c",
+  "author": "SOPHIA agent (Copilot)",
+  "mode": "create",
+  "requestId": "SOP-SYS-001-create-20261205-1030",
+  "intent": "Show the AI dialog after its first step",
+  "operations": [
+    {
+      "op": "insertImage",
+      "targetBlockId": "b-agentpa001",
+      "asset": "figure-1.png",
+      "caption": "Figure 1 · The AI dialog: choose the mode and write the request (schematic).",
+      "alt": "Schematic dialog with a title bar, a text field and a button",
+      "reason": "The source has a screenshot of this screen",
+      "source": "Source document, page 2"
+    }
+  ],
+  "assets": {
+    "figure-1.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANgAAABaCAIAAABVOg9pAAAA9UlEQVR42u3dsQ2AIBRFUTZiNFuHYAedzsqKUijcQBMKgXiSM8HPLV/yQ1w26C44AUIEISJEECJCBCEiRBAiQgQhIkQQIlOGeJUK3QkRIYIQESIIESGCEBEiCBEhghARIggRIYIQ+VeIa9rh1RchHmeGB0JEiCBEhAhCRIggRIQoRISIEIWIEBGi0QMjjh7AHhEhghARIggRIYIQESIIESGCEBGiE4xvxpdmQhSiEBGiEIUoRIQoRCEKESEKUYhCRIhCFKIQEaIQhShEhChEhIgQhYgQwTAWIYIQESIIEYSIEEGICBGEiBBBiAgRhIgQQYgIERrcrjFpMIdA3tEAAAAASUVORK5CYII="
+  }
+}

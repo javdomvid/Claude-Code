@@ -1,4 +1,4 @@
-# Instrucciones permanentes para la IA de desarrollo (Copilot u otra) · Project SOPHIA · V82
+# Instrucciones permanentes para la IA de desarrollo (Copilot u otra) · Project SOPHIA · V83
 
 > Pega este texto como instrucciones personalizadas de tu IA de desarrollo (agente o espacio de Copilot, proyecto de Claude, GPT…). Si trabajas en un repositorio con GitHub Copilot, guárdalo como `.github/copilot-instructions.md`. Complementa el prompt maestro y el traspaso vigente (`HANDOFF_V77_PARA_COPILOT.md`). Si hay contradicción, manda la última decisión expresa de Javier.
 >
@@ -16,7 +16,7 @@ Funciona desde disco en Edge/Chromium sin red. Hay dos perfiles, `sop` y `quick-
 Desde V77, el editor se genera con `sophia/build.py` a partir de `sophia/src`. Desde V79: un módulo por tema (`src/engine/NN-nombre.js`), su aspecto en `src/styles/ui/NN-nombre.css` (mismo número y nombre), y cada módulo empieza con una **ficha** (capa, propósito, qué posee, qué ofrece, qué usa, eventos, reglas, mapa, pruebas). **Lee primero `sophia/ARCHITECTURE.md`** (capas, flujo de un cambio, red de seguridad y recetas) y la ficha del módulo que vas a tocar.
 
 ## Dos trabajos distintos
-1. **Contenido** (cualquier IA: Copilot, Claude, ChatGPT…): solo la zona del documento, y preferiblemente con una **propuesta JSON** `sophia.proposal/1` que una persona aplica con «Apply agent proposal…». Detalles en `#sophia-agent-instructions` y `#sophia-agent-brief`.
+1. **Contenido** (cualquier IA: Copilot, Claude, ChatGPT…): solo la zona del documento, y preferiblemente con una **propuesta JSON** `sophia.proposal/1` que una persona aplica (desde V83 la IA recibe el **archivo para la IA** del botón IA y devuelve un **archivo de respuesta**, que se suelta sobre SOPHIA). Detalles en `#sophia-agent-instructions` y `#sophia-agent-brief`.
 2. **Editor** (IA de desarrollo): solo `sophia/src`, editando el módulo responsable **en su sitio**, y después reconstruir y probar. Detalles en `#sophia-ui-contract`.
 
 Nunca mezcles los dos en el mismo cambio.
@@ -41,7 +41,8 @@ Nunca mezcles los dos en el mismo cambio.
 6 bis. **Capas.** CORE → SAFETY → DOCUMENT → FEATURE → SHELL → BOOT. Nada por debajo de SHELL toca la interfaz: pide con `SOPHIA.ask.panel(nombre)` / `SOPHIA.ask.leaveFocus()`. Cualquier global nueva se declara en la ficha (EXPORTS). El lint lo comprueba.
 6 ter. **Neutro respecto a la empresa (V81).** El motor (`sophia/src`) nunca nombra una empresa. Lo que es de la empresa (logo, nombre, plantilla oficial de origen, colores y ajustes de página) va en su **perfil de empresa** (`sophia/brands/<id>`, en cada archivo `#sophia-brand`; `SOPHIA.brand` en el código) y se aplica al construir con `--brand`. Se desarrolla y se prueba con los documentos de referencia neutros de `sophia/samples` («New SOP system declaration»). Nunca se suben al repositorio documentos, logos, perfiles ni claves PID de una empresa real (van en `sophia/brands/local/`, que git ignora). Guía: `sophia/brands/README.md`.
 6 quater. **Idiomas de la interfaz.** El código se escribe en inglés. Cada idioma (es, fr, it, de, pt) es un diccionario `09-lang-xx` con las MISMAS claves; los textos con números usan plantillas `{n}` / `{x}`. Nunca se traduce el documento, el firmware ni el registro.
-6 quinquies. **Instrucciones para la IA de contenido (V82).** `src/docs/agent-instructions.md` es lo que la persona pega una vez en su IA (Comandos › «Instructions for the AI…»). Máximo 8.000 caracteres, el límite de instrucciones de un agente de Copilot (una prueba unitaria lo vigila). Si cambias la gramática, las operaciones de propuesta o las reglas de versión, actualiza a la vez `agent-instructions.md`, `agent-brief.md` y `proposal-schema.json`, y comprueba los ejemplos de `sophia/agent-kit`.
+6 quinquies. **Instrucciones para la IA de contenido (V82–V83).** `src/docs/agent-instructions.md` es lo que la persona pega una vez en su IA (Comandos › «Instructions for the AI…») y también va dentro de cada archivo para la IA. Máximo 8.000 caracteres, el límite de instrucciones de un agente de Copilot (una prueba unitaria lo vigila). Si cambias la gramática, las operaciones de propuesta (`insertImage`, `addComment`, `report`…) o las reglas de versión, actualiza a la vez `agent-instructions.md`, `agent-brief.md`, `proposal-schema.json` y los ejemplos de `sophia/agent-kit` (y el agente de Copilot de `sophia/agent-kit/copilot` si cambian los modos).
+6 sexies. **Botón IA (V83, `61-ai`).** Seis modos (Edit, Correct with material, Create from PDF or Word, Review, Quick Card from the SOP, Translate). El archivo para la IA lleva tarea, petición, formato de respuesta, instrucciones y mapa; **nunca** el registro de PID, claves, huellas, historial ni comentarios (pruebas unitarias y funcionales lo vigilan). La respuesta nunca cambia el documento sola: pasa siempre por «Apply agent proposal» (revisión operación por operación, evento `proposal-applied` con agente y modo, marca «Edited with AI» en la siguiente versión guardada).
 7. **Guardado:**
    - copia nueva → recibo → verificación **byte a byte** → «Confirm saved»;
    - el guardado reconstruye el archivo desde las piezas originales.
@@ -56,8 +57,8 @@ Nunca mezcles los dos en el mismo cambio.
 9. **Sin red ni dependencias:**
    - nada de CDN, `fetch`, fuentes remotas ni `eval`;
    - ningún secreto nuevo en el HTML;
-   - no copies ni muestres las claves PID.
-10. **PID = autoría declarada**, no identidad verificada. Las claves quedan como están (decisión E pendiente).
+   - no copies, muestres ni registres las claves PID (tampoco en pruebas ni capturas).
+10. **PID = autoría declarada**, no identidad verificada. Desde V83 (decisión E, parte local) el archivo guarda solo una **huella con sal** de cada clave (PBKDF2-HMAC-SHA256, 600.000 rondas) en `#sophia-pid-registry`; las claves se gestionan con «PID keys…» (`SOPHIA.pid` en `10-session`) y cada cambio queda como evento `pid-registry`. `build.py` convierte las claves de archivos antiguos en huellas. La autenticación real (inicio de sesión de la organización, firma digital) sigue pendiente de Javier.
 11. **Prueba siempre, en este orden:**
     - `python3 sophia/tools/lint.py` (también lo ejecuta el build; con errores no construye);
     - `python3 sophia/build.py <doc.html> <out.html>` y `node sophia/tools/finalize.cjs <out.html> <final.html>`;

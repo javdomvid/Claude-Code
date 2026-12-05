@@ -8,7 +8,7 @@
  * OWNS     SOPHIA.newDocument; dialog.legacy-modal .sx-newdoc (style: styles/ui/52-new-document.css).
  * EXPORTS  SOPHIA.newDocument {open(), build(options), STRUCTURES, RECORD_KEEP, validId(id)}
  * USES     SOPHIA.{persist, meta, ids, numbering, blocks, util, strings, engine, profile, ask},
- *          EditorSession, data, localPIDKeys, modal, toast
+ *          EditorSession, data, SOPHIA.pid (key check), modal, toast
  * RULES    - The template is the document AS IT IS ON SCREEN (unsaved changes included). All
  *            the work happens on a detached copy (SOPHIA.persist.contentClone()).
  *          - Structures: 'sections' (level-1 headings, each followed by a TO BE CONFIRMED
@@ -172,9 +172,11 @@ SOPHIA.newDocument = (() => {
     if (pid) q('[data-by]').textContent = 'Created by ' + pid;
     q('#ndId').focus();
   }
-  function create(dlg) {
+  async function create(dlg) {
     const q = (s) => dlg.querySelector(s);
     const err = (m) => { q('#ndErr').textContent = m; return false; };
+    const ok = q('.actions .primary');
+    if (ok.disabled) return false;
     const id = q('#ndId').value.trim(), title = q('#ndTitle').value.replace(/\s+/g, ' ').trim();
     if (!validId(id)) return err('Write a document ID with letters, digits, dots, hyphens or underscores (for example SOP-QA-014).');
     if (id.toLowerCase() === String(data.id).toLowerCase()) return err('Use a new document ID: this one belongs to the open document.');
@@ -182,9 +184,16 @@ SOPHIA.newDocument = (() => {
     let pid = EditorSession.get().pid;
     if (!pid) {
       pid = q('#ndPid').value.trim().toUpperCase();
-      if (!Object.hasOwn(localPIDKeys, pid) || localPIDKeys[pid] !== q('#ndKey').value) return err('PID or key not recognised.');
+      ok.disabled = true;
+      err('Checking the key…');
+      let good = false;
+      try { good = await SOPHIA.pid.verify(pid, q('#ndKey').value); } finally { ok.disabled = false; }
       q('#ndKey').value = '';
+      if (!good) return err('PID or key not recognised.');
+      err('');
     }
+    await SOPHIA.pid.ready();
+    if (!dlg.isConnected) return false;
     let made;
     try {
       made = build({

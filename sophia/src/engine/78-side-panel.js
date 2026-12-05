@@ -80,6 +80,7 @@ SOPHIA.ui.sidePanel = (() => {
       b.title = 'Open in History Studio';
       b.append(U.el('b', '', SOPHIA.versions.label(r)), U.el('span', '', String(r.date || '').slice(0, 16).replace('T', ' ') + ' · ' + (r.editorPID || r.author || '—')));
       if (r.reason) { const why = U.el('small', '', r.reason); why.setAttribute('translate', 'no'); b.append(why); }
+      if (r.ai) { const chip = U.el('span', 'sx-rev-ai', 'Edited with AI'); chip.title = (r.ai.agents || []).join(', ') || 'AI'; b.append(chip); }
       b.onclick = () => openHistoryStudio(i);
       li.append(b);
       list.append(li);

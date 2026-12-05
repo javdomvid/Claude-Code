@@ -1,0 +1,30 @@
+/* ============================================================================
+ * SOPHIA · styles/ui/10-session.css
+ * What:  "PID keys" dialog (list of PIDs, the four actions as a segmented choice, fields)
+ * Owner: engine/10-session.js (SOPHIA.pid.dialog)
+ * Rules: interface only (never select page content here: that is paper.*.css);
+ *        colours from tokens.css when possible; after any change run
+ *        tools/snapshot.cjs before/after (see docs/ARCHITECTURE.md §5).
+ * ========================================================================== */
+body dialog.legacy-modal.sx-pidkeys-dialog[open] { width: min(580px, calc(100vw - 24px)); } /* the width is on the dialog, as in 05-editor.css */
+dialog.legacy-modal .sx-pidkeys [hidden] { display: none !important; } /* labels are display:block in dialogs */
+.sx-pidkeys .sx-pid-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.sx-pidkeys .sx-pid-list li {
+  padding: 3px 10px; border-radius: 999px; font: 600 12px/1.4 var(--sx-font); letter-spacing: .02em;
+  color: var(--sx-on-selected); background: var(--sx-selected);
+}
+.sx-pidkeys .sx-pid-list li.is-pending { color: var(--sx-ink-muted); background: var(--sx-surface-1); font-style: italic; }
+.sx-pidkeys .sx-pid-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 4px 0 10px; padding: 4px; border-radius: var(--sx-r-md); background: var(--sx-surface-1); }
+dialog.legacy-modal .sx-pidkeys label.sx-pid-tab { position: relative; margin: 0; }
+.sx-pidkeys .sx-pid-tab input { position: absolute; opacity: 0; pointer-events: none; }
+.sx-pidkeys .sx-pid-tab span {
+  display: flex; align-items: center; justify-content: center; min-height: 34px; padding: 4px 6px; border-radius: calc(var(--sx-r-md) - 2px);
+  font: 600 12px/1.25 var(--sx-font); text-align: center; color: var(--sx-ink-muted); cursor: pointer;
+}
+.sx-pidkeys .sx-pid-tab input:checked + span { color: var(--sx-on-primary); background: var(--sx-primary); }
+.sx-pidkeys .sx-pid-tab input:focus-visible + span { outline: 2px solid var(--sx-primary); outline-offset: 2px; }
+.sx-pidkeys [data-hint] { min-height: 2.6em; }
+dialog.legacy-modal .sx-pidkeys textarea[readonly] { min-height: 64px; font: 12px/1.45 ui-monospace, Consolas, monospace; word-break: break-all; }
+@media (max-width: 560px) {
+  .sx-pidkeys .sx-pid-tabs { grid-template-columns: 1fr 1fr; }
+}

@@ -7,9 +7,12 @@
  *          Also the two things a person gives to ANY AI assistant (Copilot, Claude, ChatGPT,
  *          Gemini…): the instructions (#sophia-agent-instructions) and the document map.
  * OWNS     SOPHIA.compare, SOPHIA.proposals (style: styles/ui/60-compare-proposals.css).
- * EXPORTS  SOPHIA.compare {open}, SOPHIA.proposals {open, validate(proposal), check, parse(text),
- *          documentMap, mapText(map), exportMap(format), mapDialog, instructions, instructionsDialog}
- * USES     SOPHIA.{ids, meta, sanitize, versions, persist, recordDirty, lastProposal, brand},
+ * EXPORTS  SOPHIA.compare {open}, SOPHIA.proposals {open(opts), validate(proposal, ctx),
+ *          inspect(proposal, files) → Promise<validate result> (pictures decoded first), check,
+ *          parse(text) → {proposal, more, all}, readFiles(files), documentMap, mapText(map),
+ *          exportMap(format), mapDialog, instructions, instructionsDialog, download, copy}
+ * USES     SOPHIA.{ids, meta, sanitize, versions, persist, recordDirty, lastProposal, brand,
+ *          comments (addFromAgent)},
  *          historyCompare,
  *          EditorSession, EditorTransactions, cleanContent, data, modal, toast
  * RULES    - Proposal schema: sophia.proposal/1 (see the agent brief §6). expectedText /
@@ -21,6 +24,13 @@
  *            (SOPHIA.meta); never on the version cell or the trace row.
  *          - An agent never sets the document version except through the setBaseVersion
  *            operation, which only works on documents that were never published.
+ *          - V83: insertImage puts a figure (PNG/JPEG/WebP ≤ 15 MB, ≤ 40 MP) after a block; the
+ *            picture comes from the proposal's "assets" or from image files given with the answer
+ *            (matched by file name). addComment adds a comment signed by the person applying it,
+ *            marked AI. "report" (Review mode) is shown, never written into the document.
+ *            One answer may hold several proposals: they open one after the other.
+ *          - The "proposal-applied" event records agent (author), mode, applied, rejected,
+ *            images, comments — the "Edited with AI" mark of the next revision comes from it.
  * TESTS    tests/functional.cjs (proposals; new document filled by an AI answer),
  *          tests/unit.cjs (agent answers, map text, instructions)
  * ========================================================================== */
@@ -174,13 +184,74 @@ SOPHIA.proposals = (() => {
       }
     }
     if (!found.length) throw Error('No proposal found: paste the JSON (or the whole answer of the AI) that contains "operations".');
-    return { proposal: found[0], more: found.length - 1 };
+    return { proposal: found[0], more: found.length - 1, all: found };
   }
   const fragment = (html) => SOPHIA.sanitize.blocks(html);
-  function check(p, op) {
+  /* ---------- images in answers (V83): proposal "assets" + image files given with the answer ---------- */
+  const IMG = /^data:image\/(png|jpeg|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
+  const MIME = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
+  const baseName = (n) => String(n || '').split(/[\\/]/).pop().toLowerCase();
+  /** name → data URI, from proposal.assets ({name: dataURI} or [{name, data}]) and the files given. */
+  function assetPool(p, files = {}) {
+    const pool = {}, put = (name, v) => {
+      if (!name || v == null) return;
+      let src = typeof v === 'object' ? v.data || v.src || v.dataUri || v.base64 : v;
+      src = String(src || '').replace(/\s+/g, '');
+      const ext = baseName(name).split('.').pop();
+      if (src && !src.startsWith('data:') && MIME[ext] && /^[A-Za-z0-9+/]+={0,2}$/.test(src)) src = 'data:' + MIME[ext] + ';base64,' + src;
+      pool[String(name)] = src;
+    };
+    const a = p && p.assets;
+    if (Array.isArray(a)) a.forEach((x) => x && put(x.name || x.id, x));
+    else if (a && typeof a === 'object') Object.entries(a).forEach(([k, v]) => put(k, v));
+    Object.entries(files || {}).forEach(([k, v]) => put(k, v));
+    return pool;
+  }
+  function imageFor(p, op, ctx = {}) {
+    const name = String(op.asset || op.src || '').trim();
+    if (!name) return { error: 'insertImage needs "asset": the name of the image in "assets" or of an image file.' };
+    const pool = ctx.pool || assetPool(p, ctx.files);
+    const key = name.startsWith('data:') ? null : Object.hasOwn(pool, name) ? name : Object.keys(pool).find((k) => baseName(k) === baseName(name));
+    const src = name.startsWith('data:') ? name.replace(/\s+/g, '') : key ? pool[key] : '';
+    if (!src) return { error: 'Image “' + name + '” is missing: add the image file, or ask the AI to include it in "assets".', missing: name };
+    const m = IMG.exec(src);
+    if (!m) return { error: 'Image “' + name + '” is not a PNG, JPEG or WebP image.' };
+    if (m[2].length * 0.75 > 15 * 1024 * 1024) return { error: 'Image “' + name + '” is larger than 15 MB.' };
+    const size = ctx.sizes?.[src];
+    if (size?.error) return { error: 'Image “' + name + '”: ' + size.error };
+    return { name: key || 'image', src, width: size?.width || 0 };
+  }
+  function figureNode(img, op) {
+    const f = document.createElement('figure'), im = document.createElement('img');
+    im.src = img.src;
+    im.alt = norm(op.alt || op.caption || 'Figure').slice(0, 300);
+    im.style.width = '100%';
+    if (img.width) im.style.maxWidth = img.width + 'px';
+    im.style.height = 'auto';
+    f.append(im);
+    const cap = norm(op.caption).slice(0, 500);
+    if (cap) f.append(U.el('figcaption', '', cap));
+    return f;
+  }
+  /** Decodes every image of the pool once (size check, natural width for the figure). */
+  async function measure(pool) {
+    const sizes = {};
+    for (const src of new Set(Object.values(pool))) {
+      if (!IMG.test(src)) continue;
+      const im = new Image();
+      im.src = src;
+      try {
+        await im.decode();
+        sizes[src] = im.naturalWidth * im.naturalHeight > 40000000 ? { error: 'larger than 40 megapixels.' } : { width: im.naturalWidth, height: im.naturalHeight };
+      } catch { sizes[src] = { error: 'it could not be read as an image.' }; }
+    }
+    return sizes;
+  }
+  const TARGETED = ['replaceBlock', 'insertAfter', 'deleteBlock', 'insertImage', 'addComment'];
+  function check(p, op, ctx = {}) {
     const res = { op, ok: true, note: '', before: '', after: '' };
     const target = op.targetBlockId ? SOPHIA.ids.find(op.targetBlockId) : null;
-    if (['replaceBlock', 'insertAfter', 'deleteBlock'].includes(op.op) && !target) return { ...res, ok: false, note: 'Block ' + op.targetBlockId + ' not found in this document.' };
+    if (TARGETED.includes(op.op) && !target) return { ...res, ok: false, note: 'Block ' + op.targetBlockId + ' not found in this document.' };
     if (target && target.closest('.identity, [data-trace]')) return { ...res, ok: false, note: 'Metadata blocks change through updateMeta, not block operations.' };
     if (op.op === 'replaceBlock' || op.op === 'deleteBlock') {
       res.before = norm(target.textContent);
@@ -191,6 +262,18 @@ SOPHIA.proposals = (() => {
       if (!f || !f.childNodes.length) return { ...res, ok: false, note: 'Empty or invalid HTML.' };
       res.after = norm(f.textContent);
       res.fragment = f;
+    } else if (op.op === 'insertImage') {
+      /* a figure (image + caption) after a paragraph, heading, list, table or figure */
+      if (target.closest('li, td, th, figcaption') || (target.closest('table, figure') && !/^(TABLE|FIGURE)$/.test(target.tagName)))
+        return { ...res, ok: false, note: 'An image goes after a paragraph, heading, list, table or figure, not inside a table or a list.' };
+      const img = imageFor(p, op, ctx);
+      if (img.error) return { ...res, ok: false, note: img.error, missing: img.missing };
+      res.image = img;
+      res.after = norm(op.caption) || img.name;
+    } else if (op.op === 'addComment') {
+      res.after = norm(op.text).slice(0, 4000);
+      if (!res.after) return { ...res, ok: false, note: 'Empty comment.' };
+      res.context = norm(target.textContent).slice(0, 160);
     } else if (op.op === 'updateMeta') {
       if (!SOPHIA.meta.editable(op.field)) return { ...res, ok: false, note: 'Field “' + op.field + '” not found or not editable.' };
       res.before = norm(SOPHIA.meta.get(op.field));
@@ -211,43 +294,85 @@ SOPHIA.proposals = (() => {
     return res;
   }
   /** Check a whole proposal without changing anything. Used by "Apply agent proposal…" and by
-      tools/validate-proposal.cjs (agent kit).
-      → { error: '' | why it cannot be applied at all, warnings: [], operations: [check()…] } */
-  function validate(proposal) {
-    const out = { error: '', warnings: [], operations: [] };
+      tools/validate-proposal.cjs (agent kit). ctx (optional): { files: {name: dataURI} given with
+      the answer, sizes: from measure() }.
+      → { error: '' | why it cannot be applied at all, warnings: [], operations: [check()…], report } */
+  function validate(proposal, ctx = {}) {
+    const out = { error: '', warnings: [], operations: [], report: '' };
     if (!proposal || typeof proposal !== 'object' || Array.isArray(proposal)) { out.error = 'This is not a proposal object.'; return out; }
     if (proposal.schema !== 'sophia.proposal/1') out.warnings.push('"schema" should be "sophia.proposal/1"');
-    if (!Array.isArray(proposal.operations) || !proposal.operations.length) { out.error = 'The proposal has no "operations" list.'; return out; }
+    out.report = typeof proposal.report === 'string' ? proposal.report.trim().slice(0, 40000) : '';
+    if (!Array.isArray(proposal.operations) || (!proposal.operations.length && !out.report)) { out.error = 'The proposal has no "operations" list.'; return out; }
     if (proposal.documentId && proposal.documentId !== data.id) { out.error = 'Wrong document: the proposal was made for ' + proposal.documentId + ', this is ' + data.id + '.'; return out; }
     if (!proposal.documentId) out.warnings.push('no "documentId": cannot check it is the right document');
     if (proposal.baseDocumentVersion && String(proposal.baseDocumentVersion).replace(/^v/i, '') !== data.documentVersion)
       out.warnings.push('based on V' + String(proposal.baseDocumentVersion).replace(/^v/i, '') + ', current is V' + data.documentVersion);
-    out.operations = proposal.operations.map((op) => check(proposal, op && typeof op === 'object' ? op : { op: String(op) }));
+    const c = { ...ctx, pool: assetPool(proposal, ctx.files) };
+    out.operations = proposal.operations.map((op) => check(proposal, op && typeof op === 'object' ? op : { op: String(op) }, c));
     return out;
   }
-  function open() {
+  /** validate() with the pictures decoded first (size limits, natural width): what "Apply agent
+      proposal…" and tools/validate-proposal.cjs use. files: {name: dataURI} given with the answer. */
+  async function inspect(proposal, files = {}) {
+    const sizes = await measure(assetPool(proposal && typeof proposal === 'object' ? proposal : {}, files));
+    return validate(proposal, { files, sizes });
+  }
+  /** Reads the files given with an answer: the first .json/.txt is the answer, images go to the pool. */
+  async function readFiles(list) {
+    const out = { text: null, files: {}, errors: [] };
+    for (const f of list) {
+      if (/\.(json|txt)$/i.test(f.name) || /^(application\/json|text\/plain)$/.test(f.type)) { if (out.text === null) out.text = await f.text(); continue; }
+      if (!/^image\/(png|jpeg|webp)$/.test(f.type)) { out.errors.push(f.name + ': not a PNG, JPEG or WebP image, or an answer file'); continue; }
+      if (!f.size || f.size > 15 * 1024 * 1024) { out.errors.push(f.name + ': empty or larger than 15 MB'); continue; }
+      out.files[f.name] = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(Error('Could not read ' + f.name)); r.readAsDataURL(f); });
+    }
+    return out;
+  }
+  /** "Apply agent proposal…" · opts (optional, from the AI dialog or a dropped answer):
+      { text, files: {name: dataURI}, index: which proposal of the text (0 = first) } */
+  function open(opts = {}) {
     if (!U.isEditing()) { toast('Start editing to review and apply a proposal.'); return; }
     if (U.dialogOpen()) { toast(SOPHIA.strings.finishDialogFirst); return; }
     const v = modal('Apply agent proposal',
-      '<p>Paste the answer of the AI (the proposal JSON is found inside it) or choose the file. Nothing changes until you apply the operations you keep selected.</p>' +
-      '<label>Proposal file<input type="file" id="propFile" accept=".json,.txt,application/json,text/plain"></label>' +
+      '<p>Paste the answer of the AI (the proposal JSON is found inside it) or choose the file, with its images if it has any. Nothing changes until you apply the operations you keep selected.</p>' +
+      '<label>Answer file (and image files)<input type="file" id="propFile" multiple accept=".json,.txt,application/json,text/plain,image/png,image/jpeg,image/webp"></label>' +
       '<label>…or paste the answer<textarea id="propText" rows="5" spellcheck="false"></textarea></label>' +
-      '<p data-head class="muted"></p><p data-more class="muted"></p><ol class="sx-proposal" data-ops translate="no"></ol><p id="propErr" role="alert"></p>',
+      '<p data-head class="muted"></p><p data-more class="muted"></p>' +
+      '<div class="sx-proposal-missing" data-missing hidden><p></p><label>Add the image files<input type="file" id="propImages" multiple accept="image/png,image/jpeg,image/webp"></label></div>' +
+      '<ol class="sx-proposal" data-ops translate="no"></ol>' +
+      '<details class="sx-proposal-report" data-report hidden open><summary>Report from the AI</summary><pre translate="no"></pre>' +
+        '<div class="sx-agent-actions"><button type="button" data-copy-report>Copy report</button><button type="button" data-save-report>Download report</button></div></details>' +
+      '<p id="propErr" role="alert"></p>',
       () => apply(v), 'Apply selected');
-    let checked = [], proposal = null;
-    const err = (m) => (v.querySelector('#propErr').textContent = m);
-    function load(text) {
+    let checked = [], proposal = null, all = [], index = Math.max(0, opts.index | 0), report = '', loadId = 0;
+    const files = { ...(opts.files || {}) };
+    const q = (sel) => v.querySelector(sel), err = (m) => (q('#propErr').textContent = m);
+    const primary = q('.actions .primary');
+    async function load(text) {
+      const id = ++loadId;
       err('');
-      v.querySelector('[data-ops]').replaceChildren();
-      v.querySelector('[data-more]').textContent = '';
+      q('[data-ops]').replaceChildren();
+      q('[data-more]').textContent = '';
+      q('[data-missing]').hidden = true;
+      q('[data-report]').hidden = true;
+      primary.textContent = 'Apply selected';
       let more = 0;
-      try { ({ proposal, more } = parse(text)); } catch (e) { proposal = null; err(e.message); return; }
-      const res = validate(proposal);
-      v.querySelector('[data-more]').textContent = more ? more + ' more proposal(s) in the pasted text: apply this one, then paste the next.' : '';
-      v.querySelector('[data-head]').textContent = (proposal?.proposalId || 'Proposal') + ' · ' + (proposal?.author || 'unknown author') + ' · ' +
+      try { ({ all } = parse(text)); } catch (e) { proposal = null; err(e.message); return; }
+      if (index >= all.length) index = 0;
+      proposal = all[index];
+      more = all.length - index - 1;
+      const res = await inspect(proposal, files);
+      if (id !== loadId || !v.isConnected) return;
+      q('[data-more]').textContent = all.length > 1 ? 'Proposal ' + (index + 1) + ' of ' + all.length + (more ? ': the next one opens after you apply this one.' : '.') : '';
+      q('[data-head]').textContent = (proposal?.proposalId || 'Proposal') + ' · ' + (proposal?.author || 'unknown author') + ' · ' +
         (proposal?.intent || '') + (res.warnings.length ? ' · ⚠ ' + res.warnings.join('; ') : '');
       if (res.error) { err(res.error); proposal = null; return; }
+      report = res.report;
+      if (report) { q('[data-report]').hidden = false; q('[data-report] pre').textContent = report; }
       checked = res.operations;
+      const missing = [...new Set(checked.filter((c) => c.missing).map((c) => c.missing))];
+      if (missing.length) { q('[data-missing]').hidden = false; q('[data-missing] p').textContent = 'Images the answer needs: ' + missing.join(', '); }
+      if (!checked.length) primary.textContent = 'Close';
       checked.forEach((c, i) => {
         const li = U.el('li', c.ok ? '' : 'is-invalid');
         const box = document.createElement('input');
@@ -259,22 +384,44 @@ SOPHIA.proposals = (() => {
         head.append(box, U.el('b', '', ' ' + c.op.op + (c.op.targetBlockId ? ' · ' + c.op.targetBlockId : c.op.field ? ' · ' + c.op.field : '')));
         li.append(head);
         if (c.op.reason) li.append(U.el('small', '', c.op.reason));
+        if (c.context) li.append(U.el('q', 'sx-proposal-context', c.context));
+        if (c.image) { const im = U.el('img', 'sx-proposal-image'); im.src = c.image.src; im.alt = ''; li.append(im); }
         if (c.before) li.append(U.el('del', '', c.before));
         if (c.after) li.append(U.el('ins', '', c.after));
         if (!c.ok) li.append(U.el('p', 'sx-proposal-note', c.note));
-        v.querySelector('[data-ops]').append(li);
+        q('[data-ops]').append(li);
       });
     }
-    v.querySelector('#propFile').onchange = async (e) => { const f = e.target.files[0]; if (f) { v.querySelector('#propText').value = await f.text(); load(v.querySelector('#propText').value); } };
-    v.querySelector('#propText').addEventListener('change', (e) => load(e.target.value));
+    async function take(list, keepText) {
+      const got = await readFiles(list);
+      Object.assign(files, got.files);
+      if (got.text !== null && !keepText) { q('#propText').value = got.text; index = 0; }
+      if (got.errors.length) toast(got.errors.join(' · '), { ms: 6000 });
+      if (q('#propText').value.trim()) await load(q('#propText').value);
+      else if (Object.keys(got.files).length) err(Object.keys(got.files).length + ' image file(s) ready. Now choose or paste the answer of the AI.');
+    }
+    q('#propFile').onchange = (e) => take([...e.target.files]);
+    /* files dropped on this dialog (the answer and/or its pictures) come here, not to the window */
+    v.addEventListener('drop', (e) => {
+      if (![...(e.dataTransfer?.types || [])].includes('Files')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      take([...e.dataTransfer.files]);
+    });
+    q('#propImages').onchange = (e) => take([...e.target.files], true);
+    q('#propText').addEventListener('change', (e) => { index = 0; load(e.target.value); });
+    q('[data-copy-report]').onclick = () => copy(report, null);
+    q('[data-save-report]').onclick = () => download(report + '\n', data.id + '_AI_report.txt', 'text/plain');
+    if (opts.text) { q('#propText').value = opts.text; load(opts.text); }
     function apply(dlg) {
       if (!proposal) { err('Load a proposal first.'); return; }
+      if (!checked.length) { dlg.remove(); return; }
       const chosen = [...dlg.querySelectorAll('[data-ops] input:checked')].map((b) => checked[Number(b.dataset.i)]).filter((c) => c.ok);
       if (!chosen.length) { err('Select at least one valid operation.'); return; }
       const base = chosen.find((c) => c.op.op === 'setBaseVersion');
-      const ok = EditorTransactions.run('Apply proposal ' + (proposal.proposalId || ''), () => {
-        for (const c of chosen) {
-          if (c.op.op === 'setBaseVersion') continue; // record change, applied after the transaction
+      const content = chosen.filter((c) => !['setBaseVersion', 'addComment'].includes(c.op.op));
+      const ok = !content.length || EditorTransactions.run('Apply proposal ' + (proposal.proposalId || ''), () => {
+        for (const c of content) {
           /* Re-resolve by ID: an earlier operation may have replaced this block (the
              replacement keeps the ID), so several operations can target one block. */
           if (c.op.targetBlockId) c.target = SOPHIA.ids.find(c.op.targetBlockId) || c.target;
@@ -284,12 +431,19 @@ SOPHIA.proposals = (() => {
             if (first && c.target.dataset.blockId) first.dataset.blockId = c.target.dataset.blockId;
             c.target.replaceWith(...nodes);
           } else if (c.op.op === 'insertAfter') c.target.after(...c.fragment.childNodes);
+          else if (c.op.op === 'insertImage') c.target.after(figureNode(c.image, c.op));
           else if (c.op.op === 'deleteBlock') c.target.remove();
           else if (c.op.op === 'updateMeta') SOPHIA.meta.set(c.op.field, c.after);
         }
+        SOPHIA.ids.ensure();
       });
       if (!ok) { err('The proposal could not be applied. Nothing changed.'); return; }
-      data.events.push({ type: 'proposal-applied', proposalId: proposal.proposalId || null, author: proposal.author || null, pid: EditorSession.get().pid, date: new Date().toISOString(), applied: chosen.length, rejected: proposal.operations.length - chosen.length });
+      const agent = String(proposal.author || '').slice(0, 120) || null;
+      let comments = 0;
+      for (const c of chosen) if (c.op.op === 'addComment' && SOPHIA.comments.addFromAgent({ blockId: c.op.targetBlockId, text: c.after, agent: agent || 'AI', proposalId: proposal.proposalId })) comments++;
+      data.events.push({ type: 'proposal-applied', proposalId: proposal.proposalId || null, author: agent, agent, mode: typeof proposal.mode === 'string' ? proposal.mode.slice(0, 40) : null,
+        pid: EditorSession.get().pid, date: new Date().toISOString(), applied: chosen.length, content: content.length, rejected: proposal.operations.length - chosen.length,
+        images: chosen.filter((c) => c.op.op === 'insertImage').length || undefined, comments: comments || undefined, report: report ? true : undefined });
       SOPHIA.lastProposal = proposal;
       SOPHIA.recordDirty = true;
       let baseNote = '';
@@ -299,8 +453,11 @@ SOPHIA.proposals = (() => {
       }
       EditorSession.changed();
       dlg.remove();
-      toast(chosen.length + ' operation(s) applied. Review the result, then save.' + (base ? baseNote : ' Ctrl+Z undoes them.'), { ms: base ? 7000 : undefined });
+      toast(chosen.length + ' operation(s) applied. Review the result, then save.' + (base ? baseNote : content.length ? ' Ctrl+Z undoes them.' : ''), { ms: base ? 7000 : undefined });
+      /* the next proposal of the same answer (one proposal per section) */
+      if (index + 1 < all.length) setTimeout(() => open({ text: q('#propText').value, files, index: index + 1 }), 400);
     }
+    return v;
   }
-  return { open, validate, check, parse, documentMap, mapText, exportMap, mapDialog, instructions, instructionsDialog };
+  return { open, validate, inspect, check, parse, readFiles, documentMap, mapText, exportMap, mapDialog, instructions, instructionsDialog, download, copy };
 })();

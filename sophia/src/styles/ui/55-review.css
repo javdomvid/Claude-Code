@@ -19,3 +19,7 @@
 .sx-comment-excerpt { display: block; margin: 6px 0; padding-left: 8px; border-left: 2px solid var(--sx-outline); color: var(--sx-ink-muted); font-size: 12px; quotes: none; }
 .sx-comment p { margin: 4px 0; line-height: 1.45; overflow-wrap: anywhere; }
 .sx-comment-reply { font-size: 12px; padding-left: 10px; color: var(--sx-ink-muted); }
+.sx-comment-meta .sx-comment-ai {
+  padding: 0 6px; border-radius: var(--sx-r-pill); font: 700 10px/1.6 var(--sx-font); letter-spacing: .04em;
+  color: var(--sx-agent-ink); background: var(--sx-agent-tile);
+}

@@ -164,7 +164,7 @@ window.TableFlow = (() => {
         if (apply(source(), Number(q("row").value), q("repeat").checked)) {
           close();
           toast(
-            "Table split. Undo is available. Use A4 / Reflow to paginate; export HTML to retain changes.",
+            "Table split. Undo is available; save to keep the change.",
           );
         }
       } catch (e) {

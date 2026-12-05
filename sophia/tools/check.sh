@@ -29,7 +29,9 @@ for doc in sop quick-card; do
     step "agent-kit example proposals · sample-$doc"
     for p in sophia/agent-kit/examples/$doc/*.json sophia/agent-kit/examples/$doc/*.txt; do
       [ -e "$p" ] || continue
-      node sophia/tools/validate-proposal.cjs "$OUT/sample-$doc.html" "$p" --expect "$(basename "$p" | sed -E 's/^[0-9]+-(valid|invalid).*/\1/')" || fail=1
+      pics=()   # the pictures given with an answer sit in <example>.files/ (V83)
+      if [ -d "${p%.*}.files" ]; then pics=("${p%.*}".files/*); fi
+      node sophia/tools/validate-proposal.cjs "$OUT/sample-$doc.html" "$p" ${pics[@]+"${pics[@]}"} --expect "$(basename "$p" | sed -E 's/^[0-9]+-(valid|invalid).*/\1/')" || fail=1
     done
   fi
 

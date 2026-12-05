@@ -8,8 +8,8 @@
  *          (style: styles/ui/22-history.css, written in layers — see its header).
  * EXPORTS  openHistoryStudio(index), historyCompare(a, b), enrichHistory(record)
  *          (window globals, created inside the module)
- * USES     SOPHIA.{assets, ids, numbering, persist, sanitize, versions, bus}, data, area,
- *          localPIDKeys (only to tell valid PIDs), modal, normalizeBody, repaginate,
+ * USES     SOPHIA.{assets, ids, numbering, persist, sanitize, versions, bus, util}, data, area,
+ *          SOPHIA.pid (only to tell valid PIDs), modal, normalizeBody, repaginate,
  *          setEditable, toast, EditorSession, EditorTransactions, PrintStudio42
  * EMITS    content-changed (after Restore)
  * RULES    - Snapshots render in a shadow root with sanitized HTML (safeRoot); never
@@ -36,7 +36,8 @@
     "#d4ff66",
     "#c6a5ff",
   ];
-  const validPID = (x) => typeof localPIDKeys !== "undefined" && Object.hasOwn(localPIDKeys, x);
+  /* a PID of the registry, or one that was removed later (its name stays in the history) */
+  const validPID = (x) => !!x && !!SOPHIA.pid?.known(x);
   function meta(r, i) {
     let p = r.editorPID || r.author;
     return {
@@ -48,7 +49,13 @@
   }
   function color(m) {
     if (!m || !validPID(m.pid)) return "#edf0f3";
-    return palette[Object.keys(localPIDKeys).indexOf(m.pid) % palette.length];
+    const i = SOPHIA.pid.list().indexOf(m.pid);
+    return palette[(i >= 0 ? i : parseInt(SOPHIA.util.hash53(m.pid), 36)) % palette.length];
+  }
+  /** "SOPHIA agent (Copilot) · create, edit · 12 of 14 operations" (names stay untranslated) */
+  function aiWho(ai) {
+    const n = (ai.applied || 0) + (ai.rejected || 0);
+    return [(ai.agents || []).join(', ') || 'AI', (ai.modes || []).join(', '), n ? (ai.applied || 0) + '/' + n : ''].filter(Boolean).join(' · ');
   }
   function label(m) {
     m = m || { pid: "Attribution unavailable", version: "?", date: "" };
@@ -546,6 +553,10 @@
         selected < 0
           ? "Saved change history across all revisions."
           : "Reason for change: " + (revision.reason || "Not recorded");
+      /* V83: a revision saved after AI proposals changed the content shows it, always */
+      const ai = selected >= 0 ? revision.ai : null;
+      shell.querySelector("[data-ai]").hidden = !ai;
+      if (ai) shell.querySelector("[data-ai-who]").textContent = aiWho(ai);
       shell.querySelector("[data-prev]").disabled = idx <= 0;
       shell.querySelector("[data-next]").disabled = selected < 0 || idx >= data.revisions.length - 1;
       const list = shell.querySelector("[data-changes]");
@@ -769,7 +780,8 @@
         '</div><div class="h37-options"><label>Find a change<input type="search" data-query placeholder="Text, section or PID">' +
         '</label><label>Recorded author<select data-pid><option value="">All authors</option></select></label>' +
         '<label class="h20-check"><input type="checkbox" data-deleted>Include previous / deleted text</label>' +
-        '</div><label class="h20-check"><input type="checkbox" data-labels checked>Show PID labels</label><p data-reason translate="no">' +
+        '</div><label class="h20-check"><input type="checkbox" data-labels checked>Show PID labels</label>' +
+        '<p class="h83-ai" data-ai hidden><b>Edited with AI</b> <span data-ai-who translate="no"></span></p><p data-reason translate="no">' +
         '</p></div><ul data-changes translate="no"></ul></aside><section class="h20-view" aria-label="Saved snapshot">' +
         '<div class="h20-document-scroll" tabindex="0" aria-label="Scroll saved snapshot"><div data-document-host>' +
         '</div><div data-plain hidden translate="no"></div></div><div class="h37-watermark" data-watermark aria-hidden="true" hidden>' +
@@ -782,7 +794,8 @@
           " · " +
           (r?.editorPID || r?.author || "Unknown") +
           " · " +
-          (r?.date || ""),
+          (r?.date || "") +
+          (r?.ai ? " · AI" : ""),
       );
       o.value = i;
       shell.querySelector("[data-version]").append(o);

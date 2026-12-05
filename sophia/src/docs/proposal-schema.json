@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "sophia.proposal/1",
   "title": "SOPHIA agent proposal",
-  "description": "A small list of block-level changes an agent proposes for ONE SOPHIA document. A person loads it with Commands › Apply agent proposal…, previews every operation, keeps or rejects each one and applies them in one undo step. Get block IDs and texts from Commands › Document map for the AI… (the person may paste the AI's whole answer: the proposal is found inside it). Embedded in every SOPHIA file as #sophia-proposal-schema; examples in the repository under sophia/agent-kit.",
+  "description": "A small list of block-level changes an agent proposes for ONE SOPHIA document. A person loads it with the AI button (Open the answer…, or drops the answer file on SOPHIA) or Commands › Apply agent proposal…, previews every operation, keeps or rejects each one and applies them in one undo step. Get block IDs and texts from the FILE FOR THE AI (AI button, sophia.ai-request/1) or Commands › Document map for the AI… (the person may give the AI's whole answer: the proposal is found inside it; an answer may hold several proposals, a JSON list or several ```json blocks, applied one after the other). Embedded in every SOPHIA file as #sophia-proposal-schema; examples in the repository under sophia/agent-kit.",
   "type": "object",
   "required": ["schema", "documentId", "operations"],
   "additionalProperties": false,
@@ -12,10 +12,33 @@
     "documentId": { "type": "string", "description": "Exactly the documentId of the document map. A proposal for another document is refused." },
     "baseDocumentVersion": { "type": "string", "description": "documentVersion of the document map you worked from (e.g. \"1.02\"). A different current version only shows a warning." },
     "author": { "type": "string", "description": "Who wrote the proposal, e.g. \"SOPHIA agent (Copilot)\"." },
+    "mode": { "enum": ["edit", "correct", "create", "review", "quickcard", "translate"], "description": "V83: the mode of the FILE FOR THE AI you answer (copy it from its request). Recorded with the change: the history marks the next saved version \"Edited with AI\"." },
+    "requestId": { "type": "string", "description": "V83: the requestId of the FILE FOR THE AI you answer, copied exactly." },
     "intent": { "type": "string", "description": "One sentence: what the proposal achieves." },
+    "report": { "type": "string", "description": "V83: plain text for the person (Review mode: the whole review, findings numbered). Shown when the answer is opened, with Copy and Download; never written into the document." },
+    "assets": {
+      "description": "V83: the pictures of insertImage operations, by name: {\"figure-1.png\": \"data:image/png;base64,...\"} (or a list of {\"name\", \"data\"}). PNG, JPEG or WebP, at most 15 MB and 40 megapixels each. A picture may instead be given as a separate image file with exactly that name.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^(data:image/(png|jpeg|webp);base64,)?[A-Za-z0-9+/\\s]+={0,2}\\s*$" }
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "data"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "data": { "type": "string", "pattern": "^(data:image/(png|jpeg|webp);base64,)?[A-Za-z0-9+/\\s]+={0,2}\\s*$" }
+            }
+          }
+        }
+      ]
+    },
     "operations": {
       "type": "array",
-      "minItems": 1,
       "items": {
         "oneOf": [
           {
@@ -59,6 +82,34 @@
             }
           },
           {
+            "title": "insertImage — V83: a figure (picture + caption) AFTER a paragraph, heading, list, table or figure",
+            "type": "object",
+            "required": ["op", "targetBlockId", "asset"],
+            "additionalProperties": false,
+            "properties": {
+              "op": { "const": "insertImage" },
+              "targetBlockId": { "$ref": "#/$defs/blockId" },
+              "asset": { "type": "string", "minLength": 1, "description": "Name of the picture in \"assets\" (or of an image file given with the answer), e.g. figure-1.png." },
+              "caption": { "type": "string", "description": "The figure caption (plain text)." },
+              "alt": { "type": "string", "description": "What the picture shows, for people who cannot see it." },
+              "reason": { "type": "string" },
+              "source": { "type": "string" }
+            }
+          },
+          {
+            "title": "addComment — V83: a comment on a block for the person (the text does not change); marked AI",
+            "type": "object",
+            "required": ["op", "targetBlockId", "text"],
+            "additionalProperties": false,
+            "properties": {
+              "op": { "const": "addComment" },
+              "targetBlockId": { "$ref": "#/$defs/blockId" },
+              "text": { "type": "string", "minLength": 1, "description": "The finding or the question, plain text." },
+              "reason": { "type": "string" },
+              "source": { "type": "string" }
+            }
+          },
+          {
             "title": "updateMeta — change a header field by its label (identity table, SOP classification, Quick Card eyebrow and tags)",
             "type": "object",
             "required": ["op", "field", "value"],
@@ -84,7 +135,8 @@
             }
           }
         ]
-      }
+      },
+      "description": "The changes, in document order, each block targeted once. At least one, except a Review answer that only carries a \"report\"."
     }
   },
   "$defs": {
@@ -92,7 +144,7 @@
     "blockHtml": {
       "type": "string",
       "minLength": 1,
-      "description": "Document-grammar HTML only (agent brief §3): p, h2–h4 (no typed numbers), ul/ol > li, table > tbody > tr > th/td, aside.warning (first child <b>Warning:</b> or <b>Confirmation required:</b>), blockquote, hr, p.source-note, div.cards > section(.pending) > h3 + p/ul (Quick Card), inline b i u s sup sub br a[href^=https://] span.tbc and a.xref[data-xref]. No style, script, iframe, on* attributes, images or base64. New blocks have NO data-block-id (the editor assigns one)."
+      "description": "Document-grammar HTML only (agent brief §3): p, h2–h4 (no typed numbers), ul/ol > li, table > tbody > tr > th/td, aside.warning (first child <b>Warning:</b> or <b>Confirmation required:</b>), blockquote, hr, p.source-note, div.cards > section(.pending) > h3 + p/ul (Quick Card), inline b i u s sup sub br a[href^=https://] span.tbc and a.xref[data-xref]. No style, script, iframe, on* attributes, images or base64 (pictures only through insertImage). New blocks have NO data-block-id (the editor assigns one)."
     }
   }
 }

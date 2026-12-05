@@ -9,8 +9,14 @@
                  logo + optional paper.css), or any SOPHIA file, whose profile — or, for older
                  files, whose corporate logo — is taken. Without --brand the input keeps its own
                  profile; documents that expect one and have none get sophia/brands/neutral.
-    --pids-from  copy the PID registry (who may edit) from another SOPHIA file. Keys are copied,
-                 never printed.
+    --pids-from  copy the PID registry (who may edit) from another SOPHIA file. Its entries are
+                 copied, never printed.
+
+PID keys (V83): the output never holds a key. Every registry entry that is still a key (files
+older than V83) is replaced by a salted fingerprint, "pbkdf2-sha256$600000$<salt>$<hash>"
+(PBKDF2-HMAC-SHA256 of the key in Unicode NFC / UTF-8, 16-byte random salt, 32-byte hash,
+base64) — exactly what the editor computes (10-session, SOPHIA.pid). Entries that already are
+fingerprints are copied as they are.
 
 <input.html> is any SOPHIA document (V74, V75, V76 or V77, SOP or Quick Card). Only its
 CONTENT is taken: the document zone (#document), the record (#record) and the local PID
@@ -26,15 +32,20 @@ revision at the next save. To deliver an already-upgraded file, run
 which opens the build headless and writes it with SOPHIA's own serializer.
 """
 import base64
+import hashlib
 import html.parser
 import json
+import os
 import pathlib
 import re
 import sys
+import unicodedata
 
 ROOT = pathlib.Path(__file__).resolve().parent
 SRC = ROOT / "src"
-ENGINE = "V82"
+ENGINE = "V83"
+PID_ROUNDS = 600000
+FINGERPRINT = re.compile(r"^pbkdf2-sha256\$(\d{4,8})\$([A-Za-z0-9+/]{22,88}={0,2})\$([A-Za-z0-9+/]{43}=)$")
 
 
 def fail(msg):
@@ -125,6 +136,34 @@ def extract(text):
     return zone, record, keys, profile, brand, finder.scripts.get("brand-css", "")
 
 
+# ---------- PID registry: salted fingerprints, never keys (V83) ----------
+def fingerprint(key):
+    salt = os.urandom(16)
+    digest = hashlib.pbkdf2_hmac("sha256", unicodedata.normalize("NFC", key).encode("utf-8"), salt, PID_ROUNDS, 32)
+    return "pbkdf2-sha256$%d$%s$%s" % (PID_ROUNDS, base64.b64encode(salt).decode("ascii"), base64.b64encode(digest).decode("ascii"))
+
+
+def protect_keys(keys):
+    """Registry with every key replaced by its fingerprint. Prints counts only, never a key."""
+    if not isinstance(keys, dict):
+        print("build.py: warning — the PID registry is not a list of PIDs; it is left empty", file=sys.stderr)
+        return {}
+    out, converted, locked = {}, 0, 0
+    for pid, value in keys.items():
+        if isinstance(value, str) and FINGERPRINT.match(value):
+            out[pid] = value
+        elif isinstance(value, str) and value:
+            out[pid] = fingerprint(value)
+            converted += 1
+        else:  # no usable key: the PID stays (history) but is locked until removed and added again
+            out[pid] = fingerprint(base64.b64encode(os.urandom(32)).decode("ascii"))
+            locked += 1
+    if converted or locked:
+        print(f"build.py: PID registry — {len(out)} PID(s); {converted} key(s) replaced by salted fingerprints"
+              + (f"; {locked} PID(s) without a usable key locked" if locked else ""), file=sys.stderr)
+    return out
+
+
 # ---------- company profile (brand pack) ----------
 LOGO_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 LOGO_TAG = re.compile(r'<img\b[^>]*\bclass="[^"]*\bcorporate-logo\b[^"]*"[^>]*>')
@@ -212,6 +251,7 @@ def build(input_path, output_path, brand_spec=None, pids_from=None):
         print("build.py: no company profile given — using sophia/brands/neutral", file=sys.stderr)
     if pids_from:
         keys = extract(pathlib.Path(pids_from).read_text(encoding="utf-8"))[2]
+    keys = protect_keys(keys)
     short = "qc" if profile == "quick-card" else "sop"
     read = lambda p: (SRC / p).read_text(encoding="utf-8")
     # Style order (cascade): fonts · tokens · paper · one "ui:NN-name" block per module stylesheet

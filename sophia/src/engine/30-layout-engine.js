@@ -80,7 +80,7 @@ window.LayoutEngine = (() => {
     if (document.fonts?.status === "loading")
       throw Error("Fonts are still loading. Retry after they finish.");
     for (const im of root.querySelectorAll("img"))
-      if (!im.complete) throw Error("An image is still loading. Retry before calculating layout.");
+      if (!im.complete) throw Error("An image is still loading. Retry when it has loaded.");
   }
   function layout(root, overrides = new Map()) {
     if (busy) throw Error("A layout calculation is already running.");

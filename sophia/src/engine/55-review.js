@@ -5,7 +5,7 @@
  *          the pre-publish checklist (with an action button per item).
  * OWNS     SOPHIA.comments, SOPHIA.tbc, SOPHIA.checklist; highlight sophia-comment
  *          (style: styles/ui/55-review.css).
- * EXPORTS  SOPHIA.comments {add, render, paint, openCount, …}, SOPHIA.tbc {toggle, count,
+ * EXPORTS  SOPHIA.comments {add, addFromAgent, render, paint, openCount, …}, SOPHIA.tbc {toggle, count,
  *          nodes}, SOPHIA.checklist {collect, confirm}
  * USES     SOPHIA.{ask, blocks, find, ids, recordDirty, bus, writing, xref}, EditorSession,
  *          EditorTransactions, ImageLibrary, area, data, modal, toast
@@ -13,6 +13,8 @@
  * LISTENS  content-changed, record-changed
  * RULES    - Comments live in the record (data.comments) anchored by data-block-id; never in
  *            the document text, never printed; saved with the next save.
+ *          - A comment from an AI answer (addComment operation, V83) is signed with the PID who
+ *            applied it and keeps the AI's name in "agent"; it shows an "AI" mark.
  *          - TBC marks are content: <span class="tbc">…</span>.
  * TESTS    tests/functional.cjs (comments, TBC, checklist)
  * ========================================================================== */
@@ -49,6 +51,17 @@ SOPHIA.comments = (() => {
         toast('Comment added. It is saved with your next Save draft or Publish.');
       }, 'Add comment');
     v.querySelector('[data-excerpt]').textContent = '“' + block.textContent.trim().slice(0, 160) + '”';
+  }
+  /** A comment proposed by an AI (proposal operation addComment): no dialog; the caller is
+      inside "Apply agent proposal" and the person already chose it. → true when added. */
+  function addFromAgent({ blockId, text, agent, proposalId }) {
+    const block = blockId ? SOPHIA.ids.find(blockId) : null;
+    text = String(text || '').trim().slice(0, 4000);
+    if (!U.isEditing() || !block || !text) return false;
+    data.comments.push({ id: 'c-' + SOPHIA.ids.newId(new Set()).slice(2), blockId: block.dataset.blockId, excerpt: block.textContent.trim().slice(0, 140),
+      pid: EditorSession.get().pid, agent: String(agent || 'AI').slice(0, 80), proposalId: proposalId || null, date: new Date().toISOString(), text, resolved: false, replies: [], unsaved: true });
+    markDirty();
+    return true;
   }
   function reply(id) {
     const c = data.comments.find((x) => x.id === id);
@@ -109,7 +122,9 @@ SOPHIA.comments = (() => {
     for (const c of [...open, ...done]) {
       const card = U.el('article', 'sx-comment' + (c.resolved ? ' is-resolved' : ''));
       const meta = U.el('div', 'sx-comment-meta');
-      meta.append(U.el('b', '', c.pid || 'Unknown'), U.el('span', '', String(c.date).slice(0, 16).replace('T', ' ') + (c.unsaved ? ' · unsaved' : '')));
+      meta.append(U.el('b', '', c.pid || 'Unknown'));
+      if (c.agent) { const ai = U.el('span', 'sx-comment-ai', 'AI'); ai.title = c.agent; meta.append(ai); }
+      meta.append(U.el('span', '', String(c.date).slice(0, 16).replace('T', ' ') + (c.unsaved ? ' · unsaved' : '')));
       card.append(meta);
       const ex = U.el('q', 'sx-comment-excerpt', c.excerpt || ''), tx = U.el('p', '', c.text);
       ex.setAttribute('translate', 'no');
@@ -132,7 +147,7 @@ SOPHIA.comments = (() => {
   }
   SOPHIA.bus.on('content-changed', () => setTimeout(paint, 50));
   SOPHIA.bus.on('record-changed', () => { data.comments.forEach((c) => delete c.unsaved); paint(); });
-  return { add, reply, setResolved, paint, render, goTo, openCount: () => data.comments.filter((c) => !c.resolved).length };
+  return { add, addFromAgent, reply, setResolved, paint, render, goTo, openCount: () => data.comments.filter((c) => !c.resolved).length };
 })();
 
 SOPHIA.tbc = (() => {

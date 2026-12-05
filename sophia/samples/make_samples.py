@@ -26,8 +26,8 @@ import pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 BRANDS = HERE.parent / "brands"
 DEMO_REGISTRY = {"DEMO": "demo-key-for-tests-only"}  # fictional, not a secret
-DATE = "2026-12-02"
-ENGINE = "V82"
+DATE = "2026-12-05"
+ENGINE = "V83"
 
 
 # ---------- pictures (Pillow) ----------
@@ -105,7 +105,7 @@ def sop_zone():
         '    <ol><li data-block-id="b-createst01">Open an SOP or Quick Card of the organization that serves as the template, in Edge or Chrome.</li><li data-block-id="b-createst02">Select <b>Commands</b> › <b>New document from this template</b>.</li><li data-block-id="b-createst03">Enter the document ID, the <b>Title</b> and the <b>Document Owner</b>.</li><li data-block-id="b-createst04">Select <b>Create</b>: SOPHIA offers the new file, V1 Draft with its own history.</li><li data-block-id="b-createst05">Open the new file to write it, by hand or with the AI agent.</li></ol>',
         '    <h3 data-block-id="b-agenthd001">Write with the AI agent</h3>',
         '    <p data-block-id="b-agentpa001">The agent never edits the file. It returns a proposal that a person reviews and applies; every applied proposal is recorded in the history.</p>',
-        '    <ol><li data-block-id="b-agentst001">Give the <b>Instructions for the AI</b> once to the AI assistant you use.</li><li data-block-id="b-agentst002">Give the <b>Document map for the AI</b>, the source material and your request to the assistant.</li><li data-block-id="b-agentst003">Select <b>Apply agent proposal</b> and paste the whole answer of the assistant.</li><li data-block-id="b-agentst004">Review each operation and apply the ones you keep.</li></ol>',
+        '    <ol><li data-block-id="b-agentst001">Select <b>AI</b>, choose the mode (for example <b>Edit</b> or <b>Create from PDF or Word</b>) and write your request.</li><li data-block-id="b-agentst002">Select <b>Download file for the AI</b> and give that file and the source material to the AI assistant you use.</li><li data-block-id="b-agentst003">Drop the answer file of the assistant, with its pictures, on SOPHIA.</li><li data-block-id="b-agentst004">Review each operation and apply the ones you keep. The saved version is marked Edited with AI.</li></ol>',
         '    <figure data-block-id="b-flowfig001"><img alt="Document life cycle: Draft, then Published (+0.01), then Big Validation (next major)" data-asset="sampleflow01"><figcaption>Document life cycle in SOPHIA (illustration).</figcaption></figure>',
         '    <aside class="warning" data-block-id="b-agentwarn1"><b>Confirmation required:</b> confirm which source material may be shared with the AI assistant.</aside>',
         '    <h3 data-block-id="b-publishd01">Review and publish</h3>',
@@ -145,7 +145,7 @@ def qc_zone():
         '    <table data-block-id="b-qcdecide01"><tbody><tr><th>Situation</th><th>Next action</th></tr><tr><td>Work in progress</td><td>Save draft: the version stays the same.</td></tr><tr><td>Approved small change</td><td>Publish &amp; save: the version adds 0.01.</td></tr></tbody></table>',
         '    <h2 data-block-id="b-qcwrite001">WRITE</h2>',
         '    <p data-block-id="b-qcwritep01">Keep one action per step and write interface labels in <b>bold</b>.</p>',
-        '    <div class="cards"><section><h3 data-block-id="b-qccard0003">Use the agent</h3><ul><li data-block-id="b-qcagent001">Give the AI its instructions once</li><li data-block-id="b-qcagent002">Give it the document map and the source</li><li data-block-id="b-qcagent003">Paste its answer and apply what you keep</li></ul></section><section class="pending"><h3 data-block-id="b-qccard0004">AI use policy</h3><p data-block-id="b-qccardtx04">Which sources may be shared with the AI assistant is to be confirmed.</p></section></div>',
+        '    <div class="cards"><section><h3 data-block-id="b-qccard0003">Use the agent</h3><ul><li data-block-id="b-qcagent001">Select <b>AI</b> and choose the mode</li><li data-block-id="b-qcagent002">Give the AI its file and the source</li><li data-block-id="b-qcagent003">Drop its answer and apply what you keep</li></ul></section><section class="pending"><h3 data-block-id="b-qccard0004">AI use policy</h3><p data-block-id="b-qccardtx04">Which sources may be shared with the AI assistant is to be confirmed.</p></section></div>',
         '    <h2 data-block-id="b-qcpublish1">PUBLISH</h2>',
         '    <table data-block-id="b-qcsavetb01"><tbody><tr><th>Action</th><th>Effect</th></tr><tr><td>Save draft</td><td>Version unchanged.</td></tr><tr><td>Publish &amp; save</td><td>Version +0.01.</td></tr><tr><td>Big Validation</td><td>Next major version (.00).</td></tr></tbody></table>',
         '    <p data-block-id="b-qcreport01">Report errors to the document owner.</p>',

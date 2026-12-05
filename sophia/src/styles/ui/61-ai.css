@@ -1,0 +1,33 @@
+/* ============================================================================
+ * SOPHIA · styles/ui/61-ai.css
+ * What:  "Work with AI" dialog (six mode cards, the request, the two steps, file preview)
+ * Owner: engine/61-ai.js
+ * Rules: interface only (never select page content here: that is paper.*.css);
+ *        colours from tokens.css when possible; after any change run
+ *        tools/snapshot.cjs before/after (see docs/ARCHITECTURE.md §5).
+ * ========================================================================== */
+body dialog.legacy-modal.sx-ai-dialog[open] { width: min(800px, calc(100vw - 24px)); } /* the width is on the dialog, as in 05-editor.css */
+dialog.legacy-modal .sx-ai [hidden] { display: none !important; } /* labels are display:block in dialogs */
+.sx-ai .sx-ai-modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 4px 0 12px; }
+dialog.legacy-modal .sx-ai label.sx-ai-mode { position: relative; margin: 0; }
+.sx-ai .sx-ai-mode input { position: absolute; opacity: 0; pointer-events: none; }
+.sx-ai .sx-ai-card {
+  display: grid; gap: 4px; align-content: start; height: 100%; box-sizing: border-box; padding: 10px 12px; cursor: pointer;
+  border: 1px solid var(--sx-outline); border-radius: var(--sx-r-md); background: var(--sx-surface);
+  transition: border-color var(--sx-dur) var(--sx-ease), background var(--sx-dur) var(--sx-ease);
+}
+.sx-ai .sx-ai-card b { font: 600 13px/1.3 var(--sx-font); color: var(--sx-ink); }
+.sx-ai .sx-ai-card small { font: 400 12px/1.4 var(--sx-font); color: var(--sx-ink-muted); }
+.sx-ai .sx-ai-mode:hover .sx-ai-card { border-color: var(--sx-outline-strong); }
+.sx-ai .sx-ai-mode input:checked + .sx-ai-card { border-color: var(--sx-tone-agent); background: var(--sx-agent-tile); box-shadow: inset 0 0 0 1px var(--sx-tone-agent); }
+.sx-ai .sx-ai-mode input:checked + .sx-ai-card b { color: var(--sx-agent-ink); }
+.sx-ai .sx-ai-mode input:focus-visible + .sx-ai-card { outline: 2px solid var(--sx-focus); outline-offset: 2px; }
+.sx-ai .sx-ai-steps { margin: 6px 0 4px; padding-left: 20px; display: grid; gap: 10px; }
+.sx-ai .sx-ai-steps li { font-size: 13px; }
+.sx-ai .sx-ai-steps .sx-agent-actions { margin-top: 6px; }
+.sx-ai .sx-ai-steps p { margin: 4px 0 0; }
+.sx-ai .sx-ai-preview { max-height: 34vh; overflow: auto; margin: 8px 0 0; padding: 8px 10px; white-space: pre-wrap; word-break: break-word;
+  font: 11.5px/1.45 ui-monospace, Consolas, monospace; color: var(--sx-ink-muted); background: var(--sx-surface-1); border-radius: var(--sx-r-sm); }
+@media (max-width: 640px) {
+  .sx-ai .sx-ai-modes { grid-template-columns: 1fr 1fr; }
+}

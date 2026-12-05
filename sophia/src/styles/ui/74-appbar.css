@@ -111,3 +111,6 @@
   .sx-actions .sx-split > .sx-btn:first-child { width: auto; padding: 0 10px; }
   .sx-actions .sx-split > .sx-btn:first-child .sx-label { display: inline; }
 }
+/* V83 · the AI button (Work with AI, 61-ai): agent tone */
+.sx-appbar .sx-btn-ai { background: var(--sx-agent-btn); color: var(--sx-agent-ink); }
+.sx-appbar .sx-btn-ai:hover:not(:disabled) { background: var(--sx-agent-tile); }

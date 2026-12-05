@@ -17,7 +17,9 @@
  *          - Modules keep writing English. A new interface text needs one entry in EVERY
  *            09-lang-xx dictionary (tools/lint.py E8 checks they all have the same keys).
  *          - Dictionary keys with {n}, {n2}, {n3} (numbers) or {x}, {y}, {z} (any text) are
- *            templates, e.g. "Page {n}" → "Página {n}".
+ *            templates, e.g. "Page {n}" → "Página {n}". A hole that is itself a sentence of
+ *            the interface (an error message inside "Could not upgrade: {x}") is translated
+ *            too; other text in holes (names, IDs, numbers) is kept as it is.
  *          - A text that is in no dictionary stays in English: always safe.
  *          - New language = copy 09-lang-es.js to 09-lang-xx.js, translate the values.
  * TESTS    tests/functional.cjs (language switch) · tools/snapshot.cjs edit-es@1280
@@ -46,6 +48,9 @@ SOPHIA.i18n = (() => {
   let lang = 'en';
   try { lang = localStorage.getItem('sophia:pref:lang') || 'en'; } catch {}
   const origText = new Map(), origAttr = new Map();
+  /* A hole that is itself an interface sentence (the error inside "Could not upgrade: {x}") is
+     translated too; names, numbers, IDs and other data in holes stay as they are. */
+  const sentence = (text) => (/\s/.test(text) && /[.!?…]$/.test(text) ? tr(text) : text);
   /** English interface text → the current language (unchanged when there is no translation). */
   function tr(en) {
     const L = LANGS[lang];
@@ -57,7 +62,7 @@ SOPHIA.i18n = (() => {
       const m = rx.exec(core);
       if (!m) continue;
       let out = L.dict[key];
-      holes.forEach((h, i) => (out = out.replace(h, m[i + 1])));
+      holes.forEach((h, i) => (out = out.replace(h, sentence(m[i + 1]))));
       return lead + out + trail;
     }
     /* "Find (Ctrl+F)": translate the label, keep the shortcut */

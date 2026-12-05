@@ -18,7 +18,7 @@ One HTML file that is both the document and its editor. It works offline from `f
 <head>   style "fonts" · "tokens" · "paper" · "brand" (optional) · one "ui:NN-name" per module stylesheet · "print" (LAST)
 <body>   main#document  ← the document zone (the only part a document agent edits)
          #record        ← JSON: revisions, events, comments, images (assets), versions
-         #sophia-pid-registry
+         #sophia-pid-registry ← who may edit: PID → salted key FINGERPRINT (never a key, V83)
          #sophia-brand  ← the COMPANY PROFILE: name, logo, template origin, colours (§1b)
          script[data-sophia-doc]    ← agent brief, UI contract, changelog, proposal schema (firmware)
          script[data-sophia-module] ← the engine: src/engine/NN-name.js, in name order
@@ -52,7 +52,7 @@ Modules load in file-name order. The number also tells the layer:
 | **CORE** | `00-core`, `05-editor`, `08-i18n`, `09-lang-*` | namespace, utilities, sanitizers, bus, record, versions; editing surface, undo, views; interface languages |
 | **SAFETY** | `10-session`, `12-transactions` | who edits, dirty state, recovery; atomic changes with rollback |
 | **DOCUMENT** | `14-editor-commands`, `20-ids`, `30-layout-engine`, `57-numbering`, `58-blocks`, `59-xref`, `64-table-tools`, `80-profile-qc` | operations on the document itself |
-| **FEATURE** | `16-media`, `21-structure`, `22-history`, `24-find`, `28-tables`, `32-layout-studio`, `34-library`, `36-checks`, `37-writing`, `38-print`, `40-table-resize`, `42-table-flow`, `50-persist`, `52-new-document`, `55-review`, `60-compare-proposals`, `62-docx` | studios and services (each owns its window and its stylesheet) |
+| **FEATURE** | `16-media`, `21-structure`, `22-history`, `24-find`, `28-tables`, `32-layout-studio`, `34-library`, `36-checks`, `37-writing`, `38-print`, `40-table-resize`, `42-table-flow`, `50-persist`, `52-new-document`, `55-review`, `60-compare-proposals`, `61-ai`, `62-docx` | studios and services (each owns its window and its stylesheet) |
 | **SHELL** | `70-command-registry` … `79-shell`, `85-flow` | the interface: commands, app bar, panels, omnibox, menus |
 | **BOOT** | `99-boot` | start-up order only |
 
@@ -130,7 +130,10 @@ Start-up: `99-boot` — migrate older files, numbering, header, view → `SOPHIA
 | colours, radii, glass | `styles/tokens.css` |
 | version rules | `SOPHIA.versions` in `00-core` (+ `setBaseVersion` in `50-persist`) |
 | what the document may contain | `SOPHIA.sanitize.blocks` in `00-core` + `src/docs/agent-brief.md` §3 + `src/docs/proposal-schema.json` |
-| agent proposals (kit, examples, validator, test pack) | `sophia/agent-kit`, `tools/validate-proposal.cjs`, `60-compare-proposals` |
+| agent proposals (kit, examples, validator, test pack) | `sophia/agent-kit`, `tools/validate-proposal.cjs`, `60-compare-proposals` (check, preview, apply; pictures, comments, report) |
+| the AI button: modes, the file for the AI, bringing the answer back | `61-ai` (+ `styles/ui/61-ai.css`); the agent for Copilot: `sophia/agent-kit/copilot` |
+| who may edit: PID key fingerprints, the PID keys dialog | `SOPHIA.pid` in `10-session` (+ `styles/ui/10-session.css`; `build.py` writes fingerprints too) |
+| the "Edited with AI" mark | `proposal-applied` events (60) → `aiSummary` in `50-persist` → Versions (78) and History (22) |
 | what any AI assistant is told | `src/docs/agent-instructions.md` (embedded; ≤ 8,000 characters for Copilot agents — a unit check counts them) + `src/docs/agent-brief.md` (full contract) |
 | new document from this template | `52-new-document` (+ `SOPHIA.persist.offer` / `contentClone` in `50-persist`) |
 | header fields an agent may change | `SOPHIA.meta` in `05-editor` (identity labels + Classification, Eyebrow, Tags) |
@@ -157,10 +160,10 @@ Step by step:
 |---|---|---|
 | 1. Architecture check | `python3 sophia/tools/lint.py` (also runs inside `build.py`) | hidden globals, layer violations, unknown bus events or command ids, network use, missing translations, module stylesheet without module |
 | 2. Build | `python3 sophia/build.py <document.html> <out.html>` then `node sophia/tools/finalize.cjs <out.html> <final.html>` | broken assembly, forbidden text in modules |
-| 3. Unit checks | `node sophia/tests/unit.cjs <final.html>` (5 s) | versions, sanitizer, IDs, numbering, commands, languages, writing checks, AI answers, document map, header fields, new document, size of the AI instructions |
-| 4. Functional test | `node sophia/tests/functional.cjs <final.html>` (2 min) | the whole editor: edit, undo, panels, studios, save, reopen, publish, print, .docx, base version, new document filled by an AI answer |
+| 3. Unit checks | `node sophia/tests/unit.cjs <final.html>` (5 s) | versions, sanitizer, IDs, numbering, commands, languages, writing checks, AI answers, document map, header fields, new document, size of the AI instructions, PBKDF2 (pure JS = WebCrypto = published vectors), fingerprints-only registry, the file for the AI without PID/keys/history, answers with pictures |
+| 4. Functional test | `node sophia/tests/functional.cjs <final.html>` (2–3 min) | the whole editor: edit, undo, panels, studios, save, reopen, publish, print, .docx, base version, new document filled by an AI answer, the AI dialog and its file, an answer with pictures dropped on the window, "Edited with AI", the PID keys dialog (add, change, remove, errors), no key in any output |
 | 5. Performance | `python3 sophia/samples/make_long.py long.html` · build it · `node sophia/tests/performance.cjs <long-built.html>` | slow pagination, re-flow or saving in a ~40-page document |
-| 6. Proposal examples | `node sophia/tools/validate-proposal.cjs <doc.html> <proposal.json \| answer.txt>` | agent proposals (or whole AI answers) that would be refused |
+| 6. Proposal examples | `node sophia/tools/validate-proposal.cjs <doc.html> <proposal.json \| answer.txt> [pictures…]` | agent proposals (or whole AI answers, with their picture files) that would be refused |
 | 7. Snapshot (when you MOVE code or CSS) | `node sophia/tools/snapshot.cjs before.html before.json` · same for after · `node sophia/tools/snapshot.cjs --diff before.json after.json` | any visual or textual change in 46 interface states (styles, sizes, labels); `SOPHIA_DIFF_LINES=n` shows more lines |
 
 A refactor (split, rename, move) must give **IDENTICAL** in step 7. A feature change must show
@@ -206,6 +209,21 @@ its translation in every `09-lang-xx`, and an example in `tests/unit.cjs` that m
 `src/docs/proposal-schema.json` and the examples in `sophia/agent-kit` in step, then run
 `bash sophia/tools/check.sh --quick` (it validates every example).
 
+### Add or change an AI mode
+`MODES`, `PLACEHOLDER` and `TASK` in `61-ai` (English; the task text goes into the file for the
+AI, the label, hint and example are interface texts: translate them in every `09-lang-xx`).
+Add the mode to `mode` in `src/docs/proposal-schema.json`, a starter prompt in
+`sophia/agent-kit/copilot/starters.md` and a check in `tests/functional.cjs`. The file for the AI
+must never carry the PID registry, keys, fingerprints, history or comments (unit and functional
+checks look for them).
+
+### Change how PID keys are kept
+Only in `SOPHIA.pid` (10-session) and, for built files, `fingerprint` / `protect_keys` in `build.py` — the two
+must write the same `pbkdf2-sha256$<rounds>$<salt>$<hash>` (the unit check compares the pure-JS
+PBKDF2 and WebCrypto with published vectors, which Python's `hashlib` also gives). Never write a
+key: `registryText()` refuses while a conversion is running. Every change goes through
+`add` / `change` / `remove` and is recorded as a `pid-registry` event.
+
 ### Add a bus event
 Emit it with `SOPHIA.bus.emit('name', detail)` and list it in the module card (`EMITS`);
 listeners list it in `LISTENS`. Add it to the table in §3.
@@ -235,7 +253,8 @@ IDENTICAL; then the functional test.
 - use the network, CDNs, `eval`, external fonts or images (lint E6);
 - write the closing-script sequence or an HTML comment opener inside a module (write `'\x3c/script>'`);
 - put anything after `style[data-sophia="print"]`;
-- print, log or copy PID keys;
+- print, log or copy PID keys, or write one into a file (the registry keeps fingerprints only), the
+  file for the AI, a recovery copy or a test output;
 - put a company name, logo, colour or document into `sophia/src`, the samples or the repository
   (company things live in a profile; real profiles in `sophia/brands/local/`).
 

@@ -1,0 +1,26 @@
+{
+  "schema": "sophia.proposal/1",
+  "documentId": "SOP-SYS-001",
+  "baseDocumentVersion": "1",
+  "proposalId": "SOP-SYS-001-2026-12-05-e",
+  "author": "SOPHIA agent (assistant)",
+  "mode": "create",
+  "intent": "Two pictures that cannot be applied: one is missing, one is inside a list",
+  "operations": [
+    {
+      "op": "insertImage",
+      "targetBlockId": "b-scopetext1",
+      "asset": "figure-9.png",
+      "caption": "Figure 9 · Not included in the answer"
+    },
+    {
+      "op": "insertImage",
+      "targetBlockId": "b-createst02",
+      "asset": "figure-1.png",
+      "caption": "Figure 1 · Inside a list item"
+    }
+  ],
+  "assets": {
+    "figure-1.png": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAANgAAABaCAIAAABVOg9pAAAA9UlEQVR42u3dsQ2AIBRFUTZiNFuHYAedzsqKUijcQBMKgXiSM8HPLV/yQ1w26C44AUIEISJEECJCBCEiRBAiQgQhIkQQIlOGeJUK3QkRIYIQESIIESGCEBEiCBEhghARIggRIYIQ+VeIa9rh1RchHmeGB0JEiCBEhAhCRIggRIQoRISIEIWIEBGi0QMjjh7AHhEhghARIggRIYIQESIIESGCEBGiE4xvxpdmQhSiEBGiEIUoRIQoRCEKESEKUYhCRIhCFKIQEaIQhShEhChEhIgQhYgQwTAWIYIQESIIEYSIEEGICBGEiBBBiAgRhIgQQYgIERrcrjFpMIdA3tEAAAAASUVORK5CYII="
+  }
+}

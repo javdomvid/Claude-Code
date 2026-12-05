@@ -1,0 +1,25 @@
+{
+  "schema": "sophia.proposal/1",
+  "documentId": "SOP-SYS-001",
+  "baseDocumentVersion": "1",
+  "proposalId": "SOP-SYS-001-2026-12-05-r",
+  "author": "SOPHIA agent (Copilot)",
+  "mode": "review",
+  "requestId": "SOP-SYS-001-review-20261205-1015",
+  "intent": "Review of the declaration: two findings",
+  "operations": [
+    {
+      "op": "addComment",
+      "targetBlockId": "b-publishs03",
+      "text": "Who approves before Publish & save? The approval route is still TO BE CONFIRMED in section 5.",
+      "reason": "Missing owner of a step"
+    },
+    {
+      "op": "addComment",
+      "targetBlockId": "b-agentwarn1",
+      "text": "Name the policy that says which source material may be shared with the AI assistant.",
+      "reason": "Open confirmation"
+    }
+  ],
+  "report": "Review of SOP-SYS-001 V1 (Draft)\n1. Step 3.3/3 (Publish & save): nobody approves before publishing; the approval route is still TO BE CONFIRMED (section 5).\n2. The warning of 3.2 asks to confirm which source material may be shared with the AI: name the policy.\n3. Document Owner is TO BE CONFIRMED in the header.\nNo contradictions found between the procedure and the roles table."
+}

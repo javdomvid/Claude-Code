@@ -100,6 +100,69 @@ const file = path.resolve(process.argv[2] || '');
     check('document zone has no interface nodes', !document.querySelector('#document [data-runtime], #document .sx-appbar'));
     return out;
   });
+  // V83 (async): PID fingerprints, the file for the AI, answers with pictures and comments
+  results.push(...(await p.evaluate(async () => {
+    const out = [];
+    const check = (label, cond, detail) => out.push({ label, ok: !!cond, detail });
+    // PBKDF2-HMAC-SHA256: the pure-JS fallback and WebCrypto give the published test vectors
+    // (the same as Python's hashlib.pbkdf2_hmac, which build.py uses)
+    const D = SOPHIA.pid._derive, hex = (b) => [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+    const VEC = { 1: '120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b', 2: 'ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43',
+      4096: 'c5e478d59288c841aa530db6845c4c8d962893a001ce4e11a4963873aa98134a' };
+    const got = {};
+    for (const c of Object.keys(VEC)) got[c] = [hex(await D.js(D.utf8('password'), D.utf8('salt'), +c)), hex(await D.web(D.utf8('password'), D.utf8('salt'), +c))];
+    const long = D.utf8('a test phrase longer than one SHA-256 block of sixty-four bytes · ñ €'), salt = crypto.getRandomValues(new Uint8Array(16));
+    const sameLong = hex(await D.js(long, salt, 1000)) === hex(await D.web(long, salt, 1000));
+    check('PID keys: PBKDF2-HMAC-SHA256 pure JS = WebCrypto = published vectors (= Python hashlib)', Object.keys(VEC).every((c) => got[c][0] === VEC[c] && got[c][1] === VEC[c]) && sameLong, { got, sameLong });
+    // the registry in the file: salted fingerprints only, never a key
+    await SOPHIA.pid.ready();
+    const reg = JSON.parse(document.getElementById('sophia-pid-registry').textContent || '{}'), fps = Object.values(reg);
+    let written = null;
+    try { written = JSON.parse(SOPHIA.pid.registryText()); } catch {}
+    check('PID registry: salted fingerprints only (PBKDF2, 600,000 rounds), never a key', fps.length > 0 && SOPHIA.pid.ROUNDS === 600000 &&
+      fps.every((v) => SOPHIA.pid.isFingerprint(v) && v.startsWith('pbkdf2-sha256$600000$')) && written && Object.keys(written).length === fps.length, { pids: Object.keys(reg).length });
+    // the light file for the AI: task, rules and map in every mode — no registry, fingerprint, history or comments
+    const reqs = SOPHIA.ai.modes().map((m) => SOPHIA.ai.request(m, 'unit test', { lang: 'Español' }));
+    const leak = reqs.filter((t) => fps.some((f) => t.includes(f.split('$')[3]) || t.includes(f.split('$')[2])) ||
+      /pbkdf2-sha256\$|sophia-pid-registry|"revisions"|"events"|"comments"|editorPID/.test(t)).length;
+    const meta = JSON.parse(reqs[0].split('```json').at(-1).split('```')[0]);
+    check('file for the AI: 6 modes, each with task, rules and map; no PID registry, fingerprint, history or comments',
+      reqs.length === 6 && !leak && reqs.every((t) => t.includes('== 1. YOUR TASK ==') && t.includes('== 5. DOCUMENT MAP ==') && t.includes('sophia.proposal/1')) &&
+      meta.schema === 'sophia.ai-request/1' && meta.documentId === data.id && meta.mode === 'edit', { modes: reqs.length, leak });
+    // an answer with a picture, a comment and a report (checked only: the document never changes here)
+    const canon = SOPHIA.canonical(), blocks = SOPHIA.proposals.documentMap().blocks;
+    const para = blocks.find((b) => b.tag === 'p'), item = blocks.find((b) => b.tag === 'li');
+    const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+    const answer = { schema: 'sophia.proposal/1', documentId: data.id, mode: 'create', requestId: meta.requestId, report: 'Unit test report.', assets: { 'figure-1.png': png },
+      operations: [{ op: 'insertImage', targetBlockId: para.id, asset: 'figure-1.png', caption: 'Figure', alt: 'A dot' }, { op: 'insertImage', targetBlockId: para.id, asset: 'missing.png' },
+        { op: 'addComment', targetBlockId: para.id, text: 'Check this step.' }, ...(item ? [{ op: 'insertImage', targetBlockId: item.id, asset: 'figure-1.png' }] : [])] };
+    const res = await SOPHIA.proposals.inspect(answer);
+    const fromFile = await SOPHIA.proposals.inspect({ ...answer, assets: undefined, operations: [answer.operations[0]] }, { 'figure-1.png': png });
+    const reportOnly = await SOPHIA.proposals.inspect({ schema: 'sophia.proposal/1', documentId: data.id, report: 'Only a report.', operations: [] });
+    const ok = res.operations.map((c) => c.ok);
+    check('answers (V83): picture from "assets" or a separate file, missing picture named, never inside a list item; comment and report kept',
+      !res.error && ok[0] === true && ok[1] === false && res.operations[1].missing === 'missing.png' && ok[2] === true && (!item || ok[3] === false) &&
+      res.report === 'Unit test report.' && !fromFile.error && fromFile.operations[0].ok && !reportOnly.error && reportOnly.report === 'Only a report.' && SOPHIA.canonical() === canon,
+      { ok, error: res.error, file: fromFile.operations[0]?.note, reportOnly: reportOnly.error });
+    // V83 interface texts are translated (templates included)
+    const L = SOPHIA.i18n;
+    L.set('es');
+    const es = [L.tr('Work with AI…'), L.tr('Images the answer needs: a.png'), L.tr('PID NEW1 added. Save to keep the change.'), L.tr('V1.02 · AB12 · 2026-12-05 · AI'),
+      L.tr('Your key has fewer than 10 characters. For better protection, change it in Commands › PID keys…'),
+      L.tr('Could not upgrade: This is not a SOPHIA document.'), L.tr('Loaded old.html. Start editing and save a draft to write it as a V83 file.'),
+      L.tr('Imported 3 block(s) and 2 image(s) from a.docx. Ctrl+Z undoes it.'), L.tr('Editing as Review'), L.tr('Could not upgrade: Unexpected end.')];
+    L.set('en');
+    check('languages: V83 texts and templates translated', es[0] === 'Trabajar con IA…' && es[1] === 'Imágenes que necesita la respuesta: a.png' &&
+      es[2] === 'PID NEW1 añadido. Guarda para conservar el cambio.' && es[3] === 'V1.02 · AB12 · 2026-12-05 · IA' &&
+      es[4] === 'Tu clave tiene menos de 10 caracteres. Para protegerla mejor, cámbiala en Comandos › Claves PID…' &&
+      // messages of earlier versions (toasts) and a sentence inside a message (the error after "Could not upgrade:")
+      es[5] === 'No se pudo actualizar: Esto no es un documento SOPHIA.' &&
+      es[6] === 'old.html cargado. Empieza a editar y guarda un borrador para escribirlo como archivo V83.' &&
+      es[7] === '3 bloque(s) y 2 imagen(es) importados de a.docx. Ctrl+Z lo deshace.' &&
+      // data in a hole is never translated, even a word that is an interface text; an unknown sentence stays English
+      es[8] === 'Editando como Review' && es[9] === 'No se pudo actualizar: Unexpected end.', es);
+    return out;
+  })));
   let fails = 0;
   for (const r of results) {
     console.log((r.ok ? 'PASS ' : 'FAIL ') + r.label + (r.ok || r.detail === undefined ? '' : ' · ' + JSON.stringify(r.detail)));

@@ -1,0 +1,50 @@
+I prepared two proposals, one per section, from the file for the AI (mode Edit).
+
+```json
+{
+  "schema": "sophia.proposal/1",
+  "documentId": "SOP-SYS-001",
+  "baseDocumentVersion": "1",
+  "proposalId": "SOP-SYS-001-2026-12-05-s1",
+  "author": "SOPHIA agent (Copilot)",
+  "mode": "edit",
+  "requestId": "SOP-SYS-001-edit-20261205-1100",
+  "intent": "Section 1: say who the declaration is for",
+  "operations": [
+    {
+      "op": "replaceBlock",
+      "targetBlockId": "b-scopetext1",
+      "expectedText": "Declare how standard operating procedures (SOPs) and quick cards are written, reviewed, versioned, published and printed with the SOPHIA document system, and who is responsible for each step.",
+      "html": "<p>Declare how standard operating procedures (SOPs) and quick cards are written, reviewed, versioned, published and printed with the SOPHIA document system, and who is responsible for each step. It applies to every author, reviewer and document owner.</p>",
+      "reason": "Asked by the person",
+      "source": "Request of the person"
+    }
+  ]
+}
+```
+
+```json
+{
+  "schema": "sophia.proposal/1",
+  "documentId": "SOP-SYS-001",
+  "baseDocumentVersion": "1",
+  "proposalId": "SOP-SYS-001-2026-12-05-s2",
+  "author": "SOPHIA agent (Copilot)",
+  "mode": "edit",
+  "requestId": "SOP-SYS-001-edit-20261205-1100",
+  "intent": "Section 5: who receives error reports",
+  "operations": [
+    {
+      "op": "replaceBlock",
+      "targetBlockId": "b-reviewpa01",
+      "expectedText": "Report errors in this declaration to the document owner.",
+      "html": "<p>Report errors in this declaration to the document owner (<span class=\"tbc\">TO BE CONFIRMED</span>) with a comment on the block concerned.</p>",
+      "reason": "The owner is not named yet",
+      "source": "Request of the person"
+    }
+  ]
+}
+```
+
+Still TO BE CONFIRMED: who the document owner is (header and section 5).
+How to save: Save draft, because the owner is not confirmed yet.

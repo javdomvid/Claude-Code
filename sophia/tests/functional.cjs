@@ -1,7 +1,9 @@
 /* SOPHIA · functional test (Playwright + Chromium, offline).
  *   node sophia/tests/functional.cjs <file.html> [outDir]
- * Opens the file, edits with the first PID of the local registry (the key is read
- * from the page and never printed), and checks: interface, ribbon Full/Mini/Hide,
+ * Opens the file and edits with the test PID. Since V83 the file keeps only salted key
+ * fingerprints, so the key comes from the environment (SOPHIA_TEST_PID / SOPHIA_TEST_KEY) or,
+ * by default, from the demo PID of the neutral reference documents (samples/sample-sop.html);
+ * it is never printed. Checks: interface, ribbon Full/Mini/Hide,
  * undo, comments, TBC, block moves, TOC, numbering, proposals, Save draft →
  * verified receipt → reopen, Publish (+0.01), Big Validation (next major),
  * publish without changes, .docx round trip, print shell and PDF, base version, and
@@ -12,6 +14,17 @@ const file = path.resolve(process.argv[2] || '');
 const out = process.argv[3] || fs.mkdtempSync(path.join(os.tmpdir(), 'sophia-v77-'));
 let fails = 0;
 const ok = (cond, label, extra) => { console.log((cond ? 'PASS ' : 'FAIL ') + label + (extra !== undefined ? ' · ' + JSON.stringify(extra) : '')); if (!cond) fails++; };
+/* test PID and key (never printed, never written to the outputs) */
+const TEST = (() => {
+  if (process.env.SOPHIA_TEST_KEY) return { pid: (process.env.SOPHIA_TEST_PID || 'DEMO').toUpperCase(), key: process.env.SOPHIA_TEST_KEY };
+  const src = fs.readFileSync(path.join(__dirname, '..', 'samples', 'sample-sop.html'), 'utf8');
+  const reg = JSON.parse((src.match(/id="sophia-pid-registry">([^<]*)</) || [])[1] || '{}');
+  const pid = (process.env.SOPHIA_TEST_PID || Object.keys(reg)[0] || '').toUpperCase();
+  return { pid, key: reg[pid] || '' };
+})();
+/* does a text hold the key in clear? Keys of 10+ characters are looked for as they are; a shorter key
+   (older files) is looked for as a JSON value, so a chance match inside picture data does not count */
+const holdsKey = (text) => String(text).includes(TEST.key.length >= 10 ? TEST.key : JSON.stringify(TEST.key));
 
 async function open(ctx, f) {
   const p = await ctx.newPage();
@@ -26,12 +39,12 @@ async function open(ctx, f) {
 }
 async function startEditing(p) {
   await p.click('.sx-appbar [data-cmd=edit]');
-  const pid = await p.evaluate(() => Object.keys(localPIDKeys)[0]);
-  await p.fill('#pidInput', pid.toLowerCase());
-  await p.evaluate(() => { document.getElementById('pidKey').value = localPIDKeys[Object.keys(localPIDKeys)[0]]; });
+  await p.fill('#pidInput', TEST.pid.toLowerCase());
+  await p.fill('#pidKey', TEST.key);
   await p.click('dialog.legacy-modal .primary');
-  await p.waitForTimeout(250);
-  return pid;
+  await p.waitForFunction(() => !!EditorSession.get().pid, null, { timeout: 15000 }).catch(() => {});
+  await p.waitForTimeout(150);
+  return TEST.pid;
 }
 async function save(p, mode, reason, verify = true) {
   await p.evaluate((m) => exportPID(m), mode);
@@ -39,7 +52,7 @@ async function save(p, mode, reason, verify = true) {
   if (await p.$('#chkOk')) { await p.check('#chkOk'); await p.click('dialog.legacy-modal .primary'); await p.waitForTimeout(250); }
   const summary = await p.evaluate(() => document.getElementById('v2summary')?.textContent);
   await p.fill('#v2reason', reason);
-  if (await p.$('#v2key')) await p.evaluate(() => { document.getElementById('v2key').value = localPIDKeys[EditorSession.get().pid]; });
+  if (await p.$('#v2key')) await p.fill('#v2key', TEST.key);
   if (await p.$('#v2phrase')) await p.fill('#v2phrase', 'BIG VALIDATION');
   await p.check('#v2confirm');
   await p.click('dialog.legacy-modal .primary');
@@ -448,6 +461,214 @@ async function save(p, mode, reason, verify = true) {
   ok(nr.v === '1' && nr.revs.length === 2 && nr.revs[0] === 'Created@1' && /^Save draft@1/.test(nr.revs[1]), 'the new document saves its first draft (V1)', { ...nr, file: nd.name });
   ok(n.errors.length === 0, 'no errors in the new document', n.errors);
   await n.close();
+
+  // V83 · option 2 of the AI plan: PID keys kept as salted fingerprints, a wrong key refused, the
+  // AI button (six modes, a light file without PID, keys, history or comments), the "PID keys"
+  // dialog (owner decision E), an AI answer with pictures, a comment and a report dropped on the
+  // window, and "Edited with AI" in the history after saving. The test key is never printed.
+  const a = await open(ctx, file);
+  const reg0 = await a.evaluate(() => ({ n: SOPHIA.pid.list().length, fp: SOPHIA.pid.list().every((x) => SOPHIA.pid.isFingerprint(localPIDKeys[x])), el: document.getElementById('sophia-pid-registry')?.textContent || '' }));
+  ok(reg0.n > 0 && reg0.fp && !holdsKey(reg0.el), 'PID registry keeps only salted fingerprints, never a key', { pids: reg0.n, fingerprints: reg0.fp });
+  await a.click('.sx-appbar [data-cmd=edit]');
+  await a.fill('#pidInput', TEST.pid);
+  await a.fill('#pidKey', 'not-the-right-key');
+  await a.click('dialog.legacy-modal .primary');
+  await a.waitForFunction(() => /not recognised/.test(document.getElementById('pidError')?.textContent || ''), null, { timeout: 15000 }).catch(() => {});
+  const wrong = await a.evaluate(() => ({ editing: !!EditorSession.get().pid, cleared: document.getElementById('pidKey')?.value === '', msg: document.getElementById('pidError')?.textContent || '' }));
+  await a.keyboard.press('Escape');
+  await a.waitForTimeout(150);
+  ok(!wrong.editing && wrong.cleared && /not recognised/.test(wrong.msg), 'Start editing refuses a wrong key and clears it', wrong);
+  // a short key of an older file (kept in clear before V83) is converted, still opens editing, and
+  // the editor suggests changing it; nothing is saved (fresh page, closed afterwards)
+  const sk = await open(ctx, file);
+  await sk.evaluate(() => SOPHIA.pid.replace({ QA0003: 'old-key' }));
+  await sk.waitForFunction(() => SOPHIA.pid.isFingerprint(localPIDKeys.QA0003), null, { timeout: 20000 }).catch(() => {});
+  await sk.click('.sx-appbar [data-cmd=edit]');
+  await sk.fill('#pidInput', 'qa0003');
+  await sk.fill('#pidKey', 'old-key');
+  await sk.click('dialog.legacy-modal .primary');
+  await sk.waitForFunction(() => !!EditorSession.get().pid, null, { timeout: 15000 }).catch(() => {});
+  const short = await sk.evaluate(() => ({ pid: EditorSession.get().pid, fp: SOPHIA.pid.isFingerprint(localPIDKeys.QA0003),
+    toast: [...document.querySelectorAll('#sophia-toasts .toast')].map((t) => t.textContent).join(' | ') }));
+  ok(short.pid === 'QA0003' && short.fp && /fewer than 10 characters.*PID keys/.test(short.toast) && sk.errors.length === 0,
+    'a short key of an older file is converted, opens editing, and the editor suggests changing it', { ...short, errors: sk.errors });
+  await sk.close();
+  // "Upgrade an older SOPHIA file…": the reference document of the same kind (an older file whose key
+  // is still in clear) is loaded with its PID list, the key becomes a fingerprint, and a draft can be
+  // saved at once (Migration revision) — before V83 a V77+ file could not be saved without a change
+  const kind = await a.evaluate(() => SOPHIA.profile);
+  const older = path.join(__dirname, '..', 'samples', kind === 'quick-card' ? 'sample-quick-card.html' : 'sample-sop.html');
+  const olderSrc = fs.readFileSync(older, 'utf8');
+  const olderReg = JSON.parse((olderSrc.match(/id="sophia-pid-registry">([^<]*)</) || [])[1] || '{}');
+  const olderPid = Object.keys(olderReg)[0], olderKey = olderReg[olderPid] || '';
+  const olderId = kind === 'quick-card' ? 'QC-SYS-001' : 'SOP-SYS-001';
+  const u = await open(ctx, file);
+  const [fc] = await Promise.all([u.waitForEvent('filechooser'), u.evaluate(() => SOPHIA.commands.run('upgrade'))]);
+  await fc.setFiles(older);
+  await u.waitForFunction((id) => data.id === id && SOPHIA.pid.list().length > 0 && SOPHIA.pid.list().every((x) => SOPHIA.pid.isFingerprint(localPIDKeys[x])), olderId, { timeout: 30000 }).catch(() => {});
+  const up0 = await u.evaluate(() => ({ id: data.id, mode: SOPHIA.migration.pending?.mode, reason: SOPHIA.migration.pending?.reason || '', pids: SOPHIA.pid.list().length }));
+  await u.click('.sx-appbar [data-cmd=edit]');
+  await u.fill('#pidInput', olderPid);
+  await u.fill('#pidKey', olderKey);
+  await u.click('dialog.legacy-modal .primary');
+  await u.waitForFunction(() => !!EditorSession.get().pid, null, { timeout: 20000 }).catch(() => {});
+  const upSave = await u.evaluate(() => !document.querySelector('.sx-appbar [data-cmd=saveDraft]').disabled);
+  await u.evaluate(() => exportPID('Draft'));
+  await u.waitForTimeout(250);
+  if (await u.$('#chkOk')) { await u.check('#chkOk'); await u.click('dialog.legacy-modal .primary'); await u.waitForTimeout(250); }
+  await u.fill('#v2reason', 'Automated test · upgrade an older file');
+  await u.check('#v2confirm');
+  await u.click('dialog.legacy-modal .primary');
+  await u.waitForSelector('dialog.save-receipt');
+  const [udl] = await Promise.all([u.waitForEvent('download'), u.click('dialog.save-receipt [data-download]')]);
+  const upTarget = path.join(out, 'upgrade-check.html');
+  await udl.saveAs(upTarget);
+  await u.setInputFiles('dialog.save-receipt [data-verify]', upTarget);
+  await u.waitForFunction(() => !document.querySelector('dialog.save-receipt [data-confirm]').disabled, null, { timeout: 20000 }).catch(() => {});
+  await u.click('dialog.save-receipt [data-confirm]');
+  const upHtml = fs.readFileSync(upTarget, 'utf8');
+  const upReg = JSON.parse((upHtml.match(/id="sophia-pid-registry">([^<]*)</) || [])[1] || '{}');
+  const upRec = [...upHtml.matchAll(/<script[^>]*id="record"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1].trim()).filter((t) => t.startsWith('{')).map((t) => JSON.parse(t))[0] || {};
+  const upRevs = (upRec.revisions || []).map((r) => r.mode + ':' + String(r.reason || '').slice(0, 40));
+  ok(up0.id === olderId && up0.mode === 'Migration' && /^Upgrade from sample-/.test(up0.reason) && upSave && upRec.id === olderId &&
+    Object.keys(upReg).length === up0.pids && Object.values(upReg).every((v) => /^pbkdf2-sha256\$600000\$/.test(v)) && !upHtml.includes(olderKey) &&
+    upRevs.some((r) => /^Migration:Upgrade from sample-/.test(r)) && u.errors.length === 0,
+    'an older SOPHIA file loaded by Upgrade… keeps its PID list as fingerprints and saves as a draft at once', { ...up0, saveEnabled: upSave, revisions: upRevs, errors: u.errors });
+  await u.close();
+
+  await a.click('.sx-appbar [data-cmd=ai]');
+  await a.waitForSelector('dialog.sx-ai-dialog');
+  const shown = (s) => a.evaluate((x) => { const n = document.querySelector(x); return !!n && getComputedStyle(n).display !== 'none'; }, s);
+  const ai1 = await a.evaluate(() => [...document.querySelectorAll('.sx-ai input[name=aiMode]')].map((i) => i.value).join());
+  const langInEdit = await shown('.sx-ai [data-lang]');
+  await a.check('input[name=aiMode][value=translate]', { force: true });
+  const langInTranslate = await shown('.sx-ai [data-lang]');
+  await a.check('input[name=aiMode][value=edit]', { force: true });
+  await a.fill('.sx-ai [data-task]', 'Add a step to attach the signed form.');
+  await a.screenshot({ path: path.join(out, 'ai-dialog.png') });
+  const [rdl] = await Promise.all([a.waitForEvent('download'), a.click('dialog.sx-ai-dialog .primary')]);
+  const reqPath = path.join(out, rdl.suggestedFilename());
+  await rdl.saveAs(reqPath);
+  const req = fs.readFileSync(reqPath, 'utf8');
+  const reqLeak = (t) => a.evaluate((x) => ({ pid: SOPHIA.pid.list().some((p) => new RegExp('\\b' + p + '\\b').test(x)), fingerprint: /pbkdf2|sophia-pid-registry/.test(x) || Object.values(localPIDKeys).some((f) => x.includes(f)),
+    history: /"revisions"|"events"|session-start|proposal-applied|pid-registry/.test(x), comments: data.comments.some((c) => c.text && x.includes(c.text)) }), t);
+  const leak1 = await reqLeak(req);
+  await a.keyboard.press('Escape');
+  ok(ai1 === 'edit,correct,create,review,quickcard,translate' && !langInEdit && langInTranslate && /_AI\.txt$/.test(rdl.suggestedFilename()) && req.includes('sophia.ai-request/1') &&
+    req.includes('Add a step to attach the signed form.') && !holdsKey(req) && !Object.values(leak1).some(Boolean),
+    'AI button: six modes; the light file for the AI has no PID, keys, history or comments', { modes: ai1, langInEdit, langInTranslate, file: rdl.suggestedFilename(), chars: req.length, leak: leak1 });
+
+  await startEditing(a);
+  // PID keys dialog: make a fingerprint line, add with it, add with a key typed here, change a key, remove
+  const pidDlg = async (action) => {
+    await a.evaluate(() => SOPHIA.commands.run('pidKeys'));
+    await a.waitForSelector('dialog.sx-pidkeys-dialog');
+    await a.check('input[name=pidAct][value=' + action + ']', { force: true });
+  };
+  const fillIn = async (vals) => { for (const [k, v] of Object.entries(vals)) { if (k === 'pick') await a.selectOption('[data-in=pick]', v); else await a.fill('[data-in=' + k + ']', v); } };
+  const applyPid = async () => {
+    await a.click('dialog.sx-pidkeys-dialog .primary');
+    await a.waitForFunction(() => { const d = document.querySelector('dialog.sx-pidkeys-dialog'); return !d || !/Checking the key/.test(d.querySelector('#pidKeysErr').textContent); }, null, { timeout: 20000 });
+    return a.evaluate(() => { const d = document.querySelector('dialog.sx-pidkeys-dialog'); return d ? d.querySelector('#pidKeysErr').textContent || 'open' : 'closed'; });
+  };
+  const regBefore = await a.evaluate(() => SOPHIA.pid.snapshot()), evBefore = await a.evaluate(() => data.events.length);
+  await pidDlg('request');
+  const tabs = await a.evaluate(() => ({ shown: [...document.querySelectorAll('.sx-pidkeys [data-f]')].filter((n) => getComputedStyle(n).display !== 'none').map((n) => n.dataset.f).join() }));
+  await fillIn({ pid: 'qa0001', key: 'blue river morning', repeat: 'blue river morning' });
+  await a.screenshot({ path: path.join(out, 'pid-keys-dialog.png') });
+  const lineRes = await applyPid();
+  const line = await a.evaluate(() => document.querySelector('[data-in=out]')?.value || '');
+  await a.keyboard.press('Escape');
+  await pidDlg('add');
+  await fillIn({ line, mine: TEST.key });
+  const add1 = await applyPid();
+  await pidDlg('add');
+  await fillIn({ pid: 'qa0002', key: 'short', repeat: 'short', mine: TEST.key });
+  const addShort = await applyPid();
+  await fillIn({ pid: 'qa0002', key: 'green field evening', repeat: 'green field evening', mine: 'wrong key 12345' });
+  const addWrongMine = await applyPid();
+  await fillIn({ pid: 'qa0002', key: 'green field evening', repeat: 'green field evening', mine: TEST.key });
+  const add2 = await applyPid();
+  await pidDlg('change');
+  await fillIn({ pick: 'QA0002', current: 'green field evening', key: 'yellow stone night', repeat: 'yellow stone night' });
+  const chg = await applyPid();
+  await pidDlg('remove');
+  await fillIn({ pick: TEST.pid, mine: TEST.key });
+  const rmSelf = await applyPid();
+  await fillIn({ pick: 'QA0001', mine: TEST.key });
+  const rm = await applyPid();
+  const pk = await a.evaluate(async (n) => ({ list: SOPHIA.pid.list(), fp: SOPHIA.pid.list().every((x) => SOPHIA.pid.isFingerprint(localPIDKeys[x])),
+    newKey: await SOPHIA.pid.verify('QA0002', 'yellow stone night'), oldKey: await SOPHIA.pid.verify('QA0002', 'green field evening'), removedKnown: SOPHIA.pid.known('QA0001'),
+    events: data.events.slice(n).filter((e) => e.type === 'pid-registry').map((e) => e.action + ':' + e.pid).join(), dirty: EditorSession.get().dirty }), evBefore);
+  ok(tabs.shown === 'pid,key,repeat,out' && lineRes === 'open' && /^QA0001 pbkdf2-sha256\$/.test(line) && !line.includes('blue river') && add1 === 'closed' && /at least 10/.test(addShort) && /not recognised/.test(addWrongMine) &&
+    add2 === 'closed' && chg === 'closed' && /cannot remove/.test(rmSelf) && rm === 'closed' && pk.list.includes(TEST.pid) && pk.list.includes('QA0002') && !pk.list.includes('QA0001') && pk.fp && pk.newKey && !pk.oldKey && pk.removedKnown &&
+    pk.events === 'add:QA0001,add:QA0002,change-key:QA0002,remove:QA0001' && pk.dirty,
+    'PID keys dialog: fingerprint line, add (line or key), change a key, remove; checks and events', { tabs, lineRes, add1, addShort, addWrongMine, add2, chg, rmSelf, rm, ...pk });
+  // discarding the session puts the registry back as it was
+  await a.evaluate(() => SOPHIA.commands.run('discard'));
+  await a.click('dialog.legacy-modal .primary');
+  await a.waitForTimeout(300);
+  const back = await a.evaluate(([s, n]) => ({ same: SOPHIA.pid.snapshot() === s, events: data.events.slice(n).filter((e) => e.type === 'pid-registry').length, editing: !!EditorSession.get().pid }), [regBefore, evBefore]);
+  ok(back.same && !back.events && !back.editing, 'discarding the session restores the PID keys', back);
+
+  // the answer of the AI dropped on the window: two proposals; pictures (one inside the answer,
+  // one as a separate file), a comment and a report; the second proposal opens after the first
+  await startEditing(a);
+  const amap = await a.evaluate(() => SOPHIA.proposals.documentMap());
+  const aParas = amap.blocks.filter((x) => x.tag === 'p' && x.text.length > 20);
+  const pic = await a.evaluate(() => { const c = document.createElement('canvas'); c.width = 480; c.height = 270; const g = c.getContext('2d'); g.fillStyle = '#2f6f9f'; g.fillRect(0, 0, 480, 270); g.fillStyle = '#fff'; g.fillRect(40, 40, 400, 60); return c.toDataURL('image/png'); });
+  const aiAnswer = [
+    { schema: 'sophia.proposal/1', proposalId: 'AI-1', documentId: amap.documentId, baseDocumentVersion: amap.documentVersion, author: 'SOPHIA agent (test AI)', mode: 'create', requestId: 'test-request', intent: 'Pictures and a question',
+      operations: [{ op: 'insertImage', targetBlockId: aParas[0].id, asset: 'figure-1.png', caption: 'Figure 1 · Test screen', alt: 'Test screen', reason: 'source figure' },
+        { op: 'insertImage', targetBlockId: aParas[1].id, asset: 'figure-2.png', caption: 'Figure 2 · From a file', alt: 'Second test screen' },
+        { op: 'addComment', targetBlockId: aParas[2].id, text: 'Who signs this form?' }],
+      assets: { 'figure-1.png': pic }, report: '1. The scope does not name the owner.\n2. Step 3 has two actions.' },
+    { schema: 'sophia.proposal/1', proposalId: 'AI-2', documentId: amap.documentId, baseDocumentVersion: amap.documentVersion, author: 'SOPHIA agent (test AI)', mode: 'create', intent: 'Text',
+      operations: [{ op: 'replaceBlock', targetBlockId: aParas[3].id, expectedText: aParas[3].text, html: '<p>Replaced by the second proposal of the AI.</p>' }] }];
+  const dt = await a.evaluateHandle(({ json, img }) => {
+    const d = new DataTransfer();
+    d.items.add(new File([json], 'AI_answer.json', { type: 'application/json' }));
+    const bin = Uint8Array.from(atob(img.split(',')[1]), (c) => c.charCodeAt(0));
+    d.items.add(new File([bin], 'figure-2.png', { type: 'image/png' }));
+    return d;
+  }, { json: JSON.stringify(aiAnswer), img: pic });
+  await a.dispatchEvent('body', 'dragover', { dataTransfer: dt });
+  await a.dispatchEvent('body', 'drop', { dataTransfer: dt });
+  await a.waitForSelector('.sx-proposal li', { timeout: 10000 });
+  await a.waitForTimeout(400);
+  const av = await a.evaluate(() => ({ items: document.querySelectorAll('.sx-proposal li').length, invalid: document.querySelectorAll('.sx-proposal li.is-invalid').length, thumbs: [...document.querySelectorAll('.sx-proposal img.sx-proposal-image')].filter((i) => i.naturalWidth > 0).length,
+    report: !document.querySelector('[data-report]').hidden, more: /1 of 2/.test(document.querySelector('[data-more]')?.textContent || '') }));
+  await a.screenshot({ path: path.join(out, 'ai-answer.png') });
+  await a.click('dialog.legacy-modal .primary');
+  await a.waitForFunction(() => /AI-2/.test(document.querySelector('dialog.legacy-modal [data-head]')?.textContent || ''), null, { timeout: 5000 }).catch(() => {});
+  const second = await a.evaluate(() => document.querySelectorAll('.sx-proposal li').length);
+  await a.click('dialog.legacy-modal .primary');
+  await a.waitForTimeout(400);
+  const aa = await a.evaluate((ids) => ({ figs: [...document.querySelectorAll('#document figure')].filter((f) => f.dataset.blockId && f.querySelector('img')?.naturalWidth > 0 && /Figure [12] ·/.test(f.textContent)).length,
+    alt: !!document.querySelector('#document figure img[alt="Second test screen"]'), replaced: document.querySelector('[data-block-id="' + ids[3] + '"]')?.textContent,
+    comment: data.comments.filter((c) => c.agent === 'SOPHIA agent (test AI)' && c.text === 'Who signs this form?').length, chip: (SOPHIA.ui.sidePanel.show('comments'), document.querySelectorAll('.sx-side .sx-comment-ai').length),
+    events: data.events.filter((e) => e.type === 'proposal-applied').map((e) => [e.agent, e.mode, e.content, e.images || 0, e.comments || 0, !!e.report].join('|')).join(' ; ') }), aParas.map((x) => x.id));
+  ok(av.items === 3 && !av.invalid && av.thumbs === 2 && av.report && av.more && second === 1 && aa.figs === 2 && aa.alt && aa.replaced === 'Replaced by the second proposal of the AI.' && aa.comment === 1 && aa.chip === 1 &&
+    aa.events === 'SOPHIA agent (test AI)|create|2|2|1|true ; SOPHIA agent (test AI)|create|1|0|0|false',
+    'AI answer dropped on SOPHIA: pictures (inside the answer and as a file), a comment, a report, the next proposal after', { av, second, aa });
+  const leak2 = await reqLeak(await a.evaluate(() => SOPHIA.ai.request('review', '')));
+  ok(!Object.values(leak2).some(Boolean), 'the light file never carries comments or history (after an answer)', leak2);
+  // saving records "Edited with AI": revision, Versions panel, History Studio; the file keeps no key
+  const ad = await save(a, 'Draft', 'Automated test · AI answer');
+  const ar = await a.evaluate(() => { SOPHIA.ui.sidePanel.show('versions'); return { ai: data.revisions.at(-1).ai, chip: document.querySelectorAll('.sx-side .sx-rev-ai').length }; });
+  await a.evaluate(() => openHistoryStudio(data.revisions.length - 1));
+  await a.waitForSelector('#historyStudio [data-ai]', { state: 'attached' });
+  const ah = await a.evaluate(() => ({ mark: !document.querySelector('#historyStudio [data-ai]').hidden, who: document.querySelector('#historyStudio [data-ai-who]').textContent, option: [...document.querySelectorAll('#historyStudio option')].some((o) => / · AI$/.test(o.textContent)) }));
+  await a.click('#historyStudio [data-close]');
+  const savedAI = fs.readFileSync(ad.target, 'utf8');
+  ok(ar.ai && ar.ai.agents.join() === 'SOPHIA agent (test AI)' && ar.ai.modes.join() === 'create' && ar.ai.proposals === 2 && ar.ai.applied === 3 && ar.chip === 1 && ah.mark && /SOPHIA agent \(test AI\)/.test(ah.who) && ah.option &&
+    !holdsKey(savedAI) && /"pbkdf2-sha256\$/.test(savedAI),
+    'saving marks the revision "Edited with AI" (Versions panel, History Studio); the file keeps no key', { ai: ar.ai, chip: ar.chip, ...ah, file: ad.name });
+  ok(a.errors.length === 0, 'no errors in the V83 checks', a.errors);
+  await a.close();
+  // no file written by this test holds the key in clear
+  const clear = fs.readdirSync(out).filter((f) => /\.(html|txt|json)$/.test(f) && holdsKey(fs.readFileSync(path.join(out, f), 'utf8')));
+  ok(TEST.key.length > 0 && clear.length === 0, 'no output of this test holds a PID key in clear', clear);
 
   console.log(fails ? fails + ' FAIL' : 'ALL PASS', '· outputs in', out);
   await b.close();
