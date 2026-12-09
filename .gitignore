@@ -1,0 +1,6 @@
+# Datos reales: nunca al repositorio (es público). Viven en los archivos privados del proyecto.
+kura/migration/
+datos-reales*.json
+# Capturas de las pruebas
+kura/test/shots/
+node_modules/

@@ -1,0 +1,1552 @@
+{
+ "_nota": "Datos inventados para probar KURA. sin datos reales. Fecha de las pruebas: hoy.",
+ "hoy": "2026-12-09T23:30:00",
+ "cifras": [
+  "1.006,07",
+  "49 %",
+  "2.050,00",
+  "984,90",
+  "59,03",
+  "156,85",
+  "51,95",
+  "104,90",
+  "83,88",
+  "14 €",
+  "1.007 €",
+  "808 €",
+  "676 €",
+  "8 cobros"
+ ],
+ "pruebas": {
+  "editar": "Netflix",
+  "error": "Filmin",
+  "borrar": "YouTube",
+  "buscar": "netf",
+  "nominaRepetida": "2026-11",
+  "nominaNueva": "2026-12"
+ },
+ "precios": {
+  "VWCE.DEX": 131.6,
+  "IS3N.DEX": 31.9,
+  "AAPL": 212.4
+ },
+ "docs": [
+  {
+   "path": "app/meta",
+   "data": {
+    "esquema": 1,
+    "moneda": "EUR",
+    "demo": true
+   }
+  },
+  {
+   "path": "app/ajustes",
+   "data": {
+    "nombre": "Alex",
+    "nominaPorDefecto": 2100,
+    "diasProximos": 30
+   }
+  },
+  {
+   "path": "suscripciones/netflix",
+   "data": {
+    "nombre": "Netflix",
+    "grupo": "plataformas",
+    "categoria": "Streaming y vídeo",
+    "importe": 13.99,
+    "ciclo": "mes",
+    "proximo": "2026-12-14",
+    "estado": "activa",
+    "canal": "Netflix",
+    "tarjeta": "Visa ••0001",
+    "nota": "Plan estándar.",
+    "accion": null,
+    "alerta": null,
+    "prioridad": "baja",
+    "renueva": true,
+    "temporal": false,
+    "etiquetaCobro": "Cobro",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "suscripciones/apple_music",
+   "data": {
+    "nombre": "Apple Music",
+    "grupo": "plataformas",
+    "categoria": "Música y podcasts",
+    "importe": 10.99,
+    "ciclo": "mes",
+    "proximo": "2026-12-20",
+    "estado": "activa",
+    "canal": "App Store",
+    "tarjeta": "Visa ••0001",
+    "nota": null,
+    "accion": null,
+    "alerta": null,
+    "prioridad": "baja",
+    "renueva": true,
+    "temporal": false,
+    "etiquetaCobro": "Cobro",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "suscripciones/icloud",
+   "data": {
+    "nombre": "iCloud+ 200 GB",
+    "grupo": "plataformas",
+    "categoria": "Almacenamiento",
+    "importe": 2.99,
+    "ciclo": "mes",
+    "proximo": "2026-12-12",
+    "estado": "activa",
+    "canal": "App Store",
+    "tarjeta": null,
+    "nota": null,
+    "accion": "Baja al plan de 50 GB antes del 11 dic",
+    "alerta": "Pendiente: bajar de plan",
+    "prioridad": "alta",
+    "renueva": true,
+    "temporal": false,
+    "etiquetaCobro": "Cobro",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "suscripciones/filmin",
+   "data": {
+    "nombre": "Filmin",
+    "grupo": "plataformas",
+    "categoria": "Streaming y vídeo",
+    "importe": 9.99,
+    "ciclo": "mes",
+    "proximo": "2026-12-22",
+    "estado": "activa",
+    "canal": "Filmin",
+    "tarjeta": null,
+    "nota": null,
+    "accion": null,
+    "alerta": null,
+    "prioridad": "baja",
+    "renueva": true,
+    "temporal": false,
+    "etiquetaCobro": "Cobro",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "suscripciones/youtube",
+   "data": {
+    "nombre": "YouTube Premium",
+    "grupo": "plataformas",
+    "categoria": "Streaming y vídeo",
+    "importe": 13.99,
+    "ciclo": "mes",
+    "proximo": "2027-01-03",
+    "estado": "activa",
+    "canal": "Google Play",
+    "tarjeta": null,
+    "nota": null,
+    "accion": null,
+    "alerta": null,
+    "prioridad": "baja",
+    "renueva": true,
+    "temporal": false,
+    "etiquetaCobro": "Cobro",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "suscripciones/duolingo",
+   "data": {
+    "nombre": "Duolingo Super",
+    "grupo": "plataformas",
+    "categoria": "Educación",
+    "importe": 84.99,
+    "ciclo": "año",
+    "proximo": "2027-03-02",
+    "estado": "activa",
+    "canal": "Google Play",
+    "tarjeta": null,
+    "nota": null,
+    "accion": null,
+    "alerta": null,
+    "prioridad": "baja",
+    "renueva": true,
+    "temporal": false,
+    "etiquetaCobro": "Cobro",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "suscripciones/xbox",
+   "data": {
+    "nombre": "Xbox Game Pass",
+    "grupo": "plataformas",
+    "categoria": "Juegos",
+    "importe": 14.99,
+    "ciclo": "mes",
+    "proximo": null,
+    "estado": "cancelada",
+    "canal": null,
+    "tarjeta": null,
+    "nota": "Cancelado en octubre.",
+    "accion": null,
+    "alerta": null,
+    "prioridad": "baja",
+    "renueva": false,
+    "temporal": false,
+    "etiquetaCobro": null,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "suscripciones/revista",
+   "data": {
+    "nombre": "Revista digital",
+    "grupo": "plataformas",
+    "categoria": "Noticias",
+    "importe": 4.99,
+    "ciclo": "mes",
+    "proximo": null,
+    "estado": "bloqueada",
+    "canal": null,
+    "tarjeta": null,
+    "nota": "No dejaba darse de baja; bloqueada desde la app del banco.",
+    "accion": "Mantener el bloqueo",
+    "alerta": "Bloqueada desde el banco",
+    "prioridad": "baja",
+    "renueva": true,
+    "temporal": false,
+    "etiquetaCobro": "Sin confirmar",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "suscripciones/lightroom",
+   "data": {
+    "nombre": "Adobe Lightroom",
+    "grupo": "plataformas",
+    "categoria": "Foto y edición",
+    "importe": 11.99,
+    "ciclo": "mes",
+    "proximo": null,
+    "estado": "cancelada",
+    "canal": null,
+    "tarjeta": null,
+    "nota": null,
+    "accion": null,
+    "alerta": null,
+    "prioridad": "baja",
+    "renueva": false,
+    "temporal": false,
+    "etiquetaCobro": null,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "suscripciones/alquiler",
+   "data": {
+    "nombre": "Alquiler y suministros",
+    "grupo": "vida",
+    "categoria": "Vivienda",
+    "importe": 880,
+    "ciclo": "mes",
+    "proximo": null,
+    "estado": "activa",
+    "canal": "Transferencia",
+    "tarjeta": null,
+    "nota": null,
+    "accion": null,
+    "alerta": null,
+    "prioridad": "baja",
+    "renueva": true,
+    "temporal": false,
+    "etiquetaCobro": "Cobro",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "suscripciones/gimnasio",
+   "data": {
+    "nombre": "Gimnasio",
+    "grupo": "vida",
+    "categoria": "Deporte",
+    "importe": 39.9,
+    "ciclo": "mes",
+    "proximo": "2026-12-15",
+    "estado": "activa",
+    "canal": "Domiciliación",
+    "tarjeta": null,
+    "nota": null,
+    "accion": null,
+    "alerta": null,
+    "prioridad": "baja",
+    "renueva": true,
+    "temporal": false,
+    "etiquetaCobro": "Cobro",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "suscripciones/transporte",
+   "data": {
+    "nombre": "Abono de transporte",
+    "grupo": "vida",
+    "categoria": "Transporte",
+    "importe": 20,
+    "ciclo": "mes",
+    "proximo": "2026-12-28",
+    "estado": "activa",
+    "canal": "Tarjeta de transporte",
+    "tarjeta": null,
+    "nota": null,
+    "accion": null,
+    "alerta": null,
+    "prioridad": "baja",
+    "renueva": true,
+    "temporal": false,
+    "etiquetaCobro": "Cobro",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "suscripciones/curso",
+   "data": {
+    "nombre": "Curso de inglés (a plazos)",
+    "grupo": "vida",
+    "categoria": "Formación",
+    "importe": 45,
+    "ciclo": "mes",
+    "proximo": "2026-12-18",
+    "estado": "activa",
+    "canal": "Academia",
+    "tarjeta": null,
+    "nota": null,
+    "accion": null,
+    "alerta": "Temporal: quedan 2 cuotas",
+    "prioridad": "baja",
+    "renueva": true,
+    "temporal": true,
+    "etiquetaCobro": "Cobro",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "avisos/icloud_plan",
+   "data": {
+    "titulo": "iCloud+: baja al plan de 50 GB",
+    "texto": "Pasos: 1) Ajustes › iCloud › Gestionar plan. 2) Elige 50 GB antes del 11 dic.",
+    "tipo": "aviso",
+    "estado": "abierto",
+    "ahorroAnual": null,
+    "suscripcion": "icloud",
+    "corto": null,
+    "enlace": null,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "avisos/netflix_anuncios",
+   "data": {
+    "titulo": "Netflix con anuncios",
+    "texto": "El plan con anuncios cuesta 3 € menos al mes.",
+    "tipo": "ahorro",
+    "estado": "abierto",
+    "ahorroAnual": 36,
+    "suscripcion": "netflix",
+    "corto": "Netflix con anuncios",
+    "enlace": null,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "avisos/apple_music_familiar",
+   "data": {
+    "titulo": "Apple Music en plan familiar",
+    "texto": "Compartido entre tres sale a unos 6 € al mes por persona.",
+    "tipo": "ahorro",
+    "estado": "abierto",
+    "ahorroAnual": 47.88,
+    "suscripcion": "apple_music",
+    "corto": "Apple Music familiar",
+    "enlace": null,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "avisos/duolingo_uso",
+   "data": {
+    "titulo": "¿Sigues usando Duolingo?",
+    "texto": "Se renueva el 2 mar por 84,99 €. Si no lo usas, cancélalo antes.",
+    "tipo": "pregunta",
+    "estado": "abierto",
+    "ahorroAnual": null,
+    "suscripcion": "duolingo",
+    "corto": null,
+    "enlace": null,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "avisos/sueltos",
+   "data": {
+    "titulo": "Cargos sueltos de la tienda de apps",
+    "texto": "Hay cargos pequeños que no encajan con ninguna suscripción. Revísalos por si se te escapa alguna app.",
+    "tipo": "aviso",
+    "estado": "abierto",
+    "ahorroAnual": null,
+    "suscripcion": null,
+    "corto": null,
+    "enlace": "sueltos",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "avisos/revista_bloqueo",
+   "data": {
+    "titulo": "Revista digital bloqueada",
+    "texto": "Solo llegó a cobrar un mes.",
+    "tipo": "aviso",
+    "estado": "resuelto",
+    "ahorroAnual": 59.88,
+    "suscripcion": "revista",
+    "corto": null,
+    "enlace": null,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "nominas/2026-06",
+   "data": {
+    "mes": "2026-06",
+    "neto": 2100,
+    "estado": "real",
+    "banco": "Banco demo",
+    "nota": null,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "nominas/2026-07",
+   "data": {
+    "mes": "2026-07",
+    "neto": 2100,
+    "estado": "real",
+    "banco": "Banco demo",
+    "nota": null,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "nominas/2026-08",
+   "data": {
+    "mes": "2026-08",
+    "neto": 1850,
+    "estado": "real",
+    "banco": "Banco demo",
+    "nota": "3 días sin sueldo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "nominas/2026-09",
+   "data": {
+    "mes": "2026-09",
+    "neto": 2100,
+    "estado": "real",
+    "banco": "Banco demo",
+    "nota": null,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "nominas/2026-10",
+   "data": {
+    "mes": "2026-10",
+    "neto": 2050,
+    "estado": "estimada",
+    "banco": "Banco demo",
+    "nota": "Falta el PDF",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "nominas/2026-11",
+   "data": {
+    "mes": "2026-11",
+    "neto": 2100,
+    "estado": "real",
+    "banco": "Banco demo",
+    "nota": null,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "posiciones/vwce",
+   "data": {
+    "nombre": "Vanguard FTSE All-World",
+    "ticker": "VWCE",
+    "tipo": "ETF",
+    "broker": "Broker demo",
+    "unidades": 5,
+    "invertido": 600,
+    "valor": 640.5,
+    "actualizado": "2026-12-09",
+    "simbolo": "VWCE.DEX",
+    "moneda": "EUR",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "historial/vwce_2026-09-30",
+   "data": {
+    "posicion": "vwce",
+    "fecha": "2026-09-30",
+    "invertido": 600,
+    "valor": 614.88,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "historial/vwce_2026-12-09",
+   "data": {
+    "posicion": "vwce",
+    "fecha": "2026-12-09",
+    "invertido": 600,
+    "valor": 640.5,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "posiciones/is3n",
+   "data": {
+    "nombre": "iShares Core MSCI EM IMI",
+    "ticker": "IS3N",
+    "tipo": "ETF",
+    "broker": "Broker demo",
+    "unidades": 10,
+    "invertido": 330,
+    "valor": 318.2,
+    "actualizado": "2026-12-09",
+    "simbolo": "IS3N.DEX",
+    "moneda": "EUR",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "historial/is3n_2026-09-30",
+   "data": {
+    "posicion": "is3n",
+    "fecha": "2026-09-30",
+    "invertido": 330,
+    "valor": 305.47,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "historial/is3n_2026-12-09",
+   "data": {
+    "posicion": "is3n",
+    "fecha": "2026-12-09",
+    "invertido": 330,
+    "valor": 318.2,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "posiciones/aapl",
+   "data": {
+    "nombre": "Apple",
+    "ticker": "AAPL",
+    "tipo": "Acción",
+    "broker": "Broker demo",
+    "unidades": 1.5,
+    "invertido": 280,
+    "valor": 301.4,
+    "actualizado": "2026-12-09",
+    "simbolo": "AAPL",
+    "moneda": "USD",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "historial/aapl_2026-09-30",
+   "data": {
+    "posicion": "aapl",
+    "fecha": "2026-09-30",
+    "invertido": 280,
+    "valor": 289.34,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "historial/aapl_2026-12-09",
+   "data": {
+    "posicion": "aapl",
+    "fecha": "2026-12-09",
+    "invertido": 280,
+    "valor": 301.4,
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-01_netflix",
+   "data": {
+    "mes": "2026-01",
+    "concepto": "Netflix",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "netflix",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-02_netflix",
+   "data": {
+    "mes": "2026-02",
+    "concepto": "Netflix",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "netflix",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-03_netflix",
+   "data": {
+    "mes": "2026-03",
+    "concepto": "Netflix",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "netflix",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-04_netflix",
+   "data": {
+    "mes": "2026-04",
+    "concepto": "Netflix",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "netflix",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-05_netflix",
+   "data": {
+    "mes": "2026-05",
+    "concepto": "Netflix",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "netflix",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-06_netflix",
+   "data": {
+    "mes": "2026-06",
+    "concepto": "Netflix",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "netflix",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-07_netflix",
+   "data": {
+    "mes": "2026-07",
+    "concepto": "Netflix",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "netflix",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-08_netflix",
+   "data": {
+    "mes": "2026-08",
+    "concepto": "Netflix",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "netflix",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-09_netflix",
+   "data": {
+    "mes": "2026-09",
+    "concepto": "Netflix",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "netflix",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-10_netflix",
+   "data": {
+    "mes": "2026-10",
+    "concepto": "Netflix",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "netflix",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-11_netflix",
+   "data": {
+    "mes": "2026-11",
+    "concepto": "Netflix",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "netflix",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-04_apple_music",
+   "data": {
+    "mes": "2026-04",
+    "concepto": "Apple Music",
+    "importe": 10.99,
+    "grupo": "plataformas",
+    "suscripcion": "apple_music",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-05_apple_music",
+   "data": {
+    "mes": "2026-05",
+    "concepto": "Apple Music",
+    "importe": 10.99,
+    "grupo": "plataformas",
+    "suscripcion": "apple_music",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-06_apple_music",
+   "data": {
+    "mes": "2026-06",
+    "concepto": "Apple Music",
+    "importe": 10.99,
+    "grupo": "plataformas",
+    "suscripcion": "apple_music",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-07_apple_music",
+   "data": {
+    "mes": "2026-07",
+    "concepto": "Apple Music",
+    "importe": 10.99,
+    "grupo": "plataformas",
+    "suscripcion": "apple_music",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-08_apple_music",
+   "data": {
+    "mes": "2026-08",
+    "concepto": "Apple Music",
+    "importe": 10.99,
+    "grupo": "plataformas",
+    "suscripcion": "apple_music",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-09_apple_music",
+   "data": {
+    "mes": "2026-09",
+    "concepto": "Apple Music",
+    "importe": 10.99,
+    "grupo": "plataformas",
+    "suscripcion": "apple_music",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-10_apple_music",
+   "data": {
+    "mes": "2026-10",
+    "concepto": "Apple Music",
+    "importe": 10.99,
+    "grupo": "plataformas",
+    "suscripcion": "apple_music",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-11_apple_music",
+   "data": {
+    "mes": "2026-11",
+    "concepto": "Apple Music",
+    "importe": 10.99,
+    "grupo": "plataformas",
+    "suscripcion": "apple_music",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-01_icloud",
+   "data": {
+    "mes": "2026-01",
+    "concepto": "iCloud+",
+    "importe": 2.99,
+    "grupo": "plataformas",
+    "suscripcion": "icloud",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-02_icloud",
+   "data": {
+    "mes": "2026-02",
+    "concepto": "iCloud+",
+    "importe": 2.99,
+    "grupo": "plataformas",
+    "suscripcion": "icloud",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-03_icloud",
+   "data": {
+    "mes": "2026-03",
+    "concepto": "iCloud+",
+    "importe": 2.99,
+    "grupo": "plataformas",
+    "suscripcion": "icloud",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-04_icloud",
+   "data": {
+    "mes": "2026-04",
+    "concepto": "iCloud+",
+    "importe": 2.99,
+    "grupo": "plataformas",
+    "suscripcion": "icloud",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-05_icloud",
+   "data": {
+    "mes": "2026-05",
+    "concepto": "iCloud+",
+    "importe": 2.99,
+    "grupo": "plataformas",
+    "suscripcion": "icloud",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-06_icloud",
+   "data": {
+    "mes": "2026-06",
+    "concepto": "iCloud+",
+    "importe": 2.99,
+    "grupo": "plataformas",
+    "suscripcion": "icloud",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-07_icloud",
+   "data": {
+    "mes": "2026-07",
+    "concepto": "iCloud+",
+    "importe": 2.99,
+    "grupo": "plataformas",
+    "suscripcion": "icloud",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-08_icloud",
+   "data": {
+    "mes": "2026-08",
+    "concepto": "iCloud+",
+    "importe": 2.99,
+    "grupo": "plataformas",
+    "suscripcion": "icloud",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-09_icloud",
+   "data": {
+    "mes": "2026-09",
+    "concepto": "iCloud+",
+    "importe": 2.99,
+    "grupo": "plataformas",
+    "suscripcion": "icloud",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-10_icloud",
+   "data": {
+    "mes": "2026-10",
+    "concepto": "iCloud+",
+    "importe": 2.99,
+    "grupo": "plataformas",
+    "suscripcion": "icloud",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-11_icloud",
+   "data": {
+    "mes": "2026-11",
+    "concepto": "iCloud+",
+    "importe": 2.99,
+    "grupo": "plataformas",
+    "suscripcion": "icloud",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-09_filmin",
+   "data": {
+    "mes": "2026-09",
+    "concepto": "Filmin",
+    "importe": 9.99,
+    "grupo": "plataformas",
+    "suscripcion": "filmin",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-10_filmin",
+   "data": {
+    "mes": "2026-10",
+    "concepto": "Filmin",
+    "importe": 9.99,
+    "grupo": "plataformas",
+    "suscripcion": "filmin",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-11_filmin",
+   "data": {
+    "mes": "2026-11",
+    "concepto": "Filmin",
+    "importe": 9.99,
+    "grupo": "plataformas",
+    "suscripcion": "filmin",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-06_youtube",
+   "data": {
+    "mes": "2026-06",
+    "concepto": "YouTube Premium",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "youtube",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-07_youtube",
+   "data": {
+    "mes": "2026-07",
+    "concepto": "YouTube Premium",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "youtube",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-08_youtube",
+   "data": {
+    "mes": "2026-08",
+    "concepto": "YouTube Premium",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "youtube",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-09_youtube",
+   "data": {
+    "mes": "2026-09",
+    "concepto": "YouTube Premium",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "youtube",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-10_youtube",
+   "data": {
+    "mes": "2026-10",
+    "concepto": "YouTube Premium",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "youtube",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-11_youtube",
+   "data": {
+    "mes": "2026-11",
+    "concepto": "YouTube Premium",
+    "importe": 13.99,
+    "grupo": "plataformas",
+    "suscripcion": "youtube",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-01_xbox",
+   "data": {
+    "mes": "2026-01",
+    "concepto": "Xbox Game Pass",
+    "importe": 14.99,
+    "grupo": "plataformas",
+    "suscripcion": "xbox",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-02_xbox",
+   "data": {
+    "mes": "2026-02",
+    "concepto": "Xbox Game Pass",
+    "importe": 14.99,
+    "grupo": "plataformas",
+    "suscripcion": "xbox",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-03_xbox",
+   "data": {
+    "mes": "2026-03",
+    "concepto": "Xbox Game Pass",
+    "importe": 14.99,
+    "grupo": "plataformas",
+    "suscripcion": "xbox",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-04_xbox",
+   "data": {
+    "mes": "2026-04",
+    "concepto": "Xbox Game Pass",
+    "importe": 14.99,
+    "grupo": "plataformas",
+    "suscripcion": "xbox",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-05_xbox",
+   "data": {
+    "mes": "2026-05",
+    "concepto": "Xbox Game Pass",
+    "importe": 14.99,
+    "grupo": "plataformas",
+    "suscripcion": "xbox",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-06_xbox",
+   "data": {
+    "mes": "2026-06",
+    "concepto": "Xbox Game Pass",
+    "importe": 14.99,
+    "grupo": "plataformas",
+    "suscripcion": "xbox",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-07_xbox",
+   "data": {
+    "mes": "2026-07",
+    "concepto": "Xbox Game Pass",
+    "importe": 14.99,
+    "grupo": "plataformas",
+    "suscripcion": "xbox",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-08_xbox",
+   "data": {
+    "mes": "2026-08",
+    "concepto": "Xbox Game Pass",
+    "importe": 14.99,
+    "grupo": "plataformas",
+    "suscripcion": "xbox",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-09_xbox",
+   "data": {
+    "mes": "2026-09",
+    "concepto": "Xbox Game Pass",
+    "importe": 14.99,
+    "grupo": "plataformas",
+    "suscripcion": "xbox",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-02_lightroom",
+   "data": {
+    "mes": "2026-02",
+    "concepto": "Adobe Lightroom",
+    "importe": 11.99,
+    "grupo": "plataformas",
+    "suscripcion": "lightroom",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-03_lightroom",
+   "data": {
+    "mes": "2026-03",
+    "concepto": "Adobe Lightroom",
+    "importe": 11.99,
+    "grupo": "plataformas",
+    "suscripcion": "lightroom",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-04_lightroom",
+   "data": {
+    "mes": "2026-04",
+    "concepto": "Adobe Lightroom",
+    "importe": 11.99,
+    "grupo": "plataformas",
+    "suscripcion": "lightroom",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-05_lightroom",
+   "data": {
+    "mes": "2026-05",
+    "concepto": "Adobe Lightroom",
+    "importe": 11.99,
+    "grupo": "plataformas",
+    "suscripcion": "lightroom",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-03_duolingo",
+   "data": {
+    "mes": "2026-03",
+    "concepto": "Duolingo Super",
+    "importe": 84.99,
+    "grupo": "plataformas",
+    "suscripcion": "duolingo",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-05_revista",
+   "data": {
+    "mes": "2026-05",
+    "concepto": "Revista digital",
+    "importe": 4.99,
+    "grupo": "plataformas",
+    "suscripcion": "revista",
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-02_tienda-de-apps",
+   "data": {
+    "mes": "2026-02",
+    "concepto": "Otras de la tienda de apps",
+    "importe": 4.99,
+    "grupo": "plataformas",
+    "suscripcion": null,
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-07_tienda-de-apps",
+   "data": {
+    "mes": "2026-07",
+    "concepto": "Otras de la tienda de apps",
+    "importe": 1.99,
+    "grupo": "plataformas",
+    "suscripcion": null,
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  },
+  {
+   "path": "movimientos/2026-10_tienda-de-apps",
+   "data": {
+    "mes": "2026-10",
+    "concepto": "Otras de la tienda de apps",
+    "importe": 7.49,
+    "grupo": "plataformas",
+    "suscripcion": null,
+    "cuenta": "Tarjeta demo",
+    "origen": {
+     "fuente": "demo",
+     "fecha": "2026-12-09"
+    }
+   }
+  }
+ ]
+}
