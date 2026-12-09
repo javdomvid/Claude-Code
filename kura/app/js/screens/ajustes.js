@@ -1,11 +1,12 @@
-// Ajustes: tu nombre, copia de seguridad, cómo se actualiza la app y lo que hay guardado.
+// Ajustes: tu nombre, modo día/noche, copia de seguridad, cómo se actualiza la app y lo que hay guardado.
 import { h, icon } from '../dom.js';
 import { num, aISO, hoy, fechaISO, corta } from '../format.js';
 import { guardarAjustes, copia, mensajeError } from '../store.js';
-import { toast, conBoton } from '../sheet.js';
+import { toast, conBoton, opciones } from '../sheet.js';
 import { titulo, firma, fila } from '../ui.js';
 import { pasarDocumento } from '../avisos.js';
 import { hayMercado, refrescar, puedeRefrescar } from '../market.js';
+import { preferencia, elegir } from '../tema.js';
 
 export function ajustes(est, ui, ctx) {
   const d = est.datos;
@@ -33,6 +34,10 @@ export function ajustes(est, ui, ctx) {
           h('div', { class: 'card-h' }, h('h2', null, 'Tu nombre')),
           h('div', { class: 'campo' }, h('label', { class: 'et', for: 'aj-nombre' }, 'Cómo te saluda la app'), nombre, h('span', { class: 'ayuda', id: 'aj-nombre-a' }, 'Sale en «Hola, …» de la Home.')),
           h('div', { class: 'hoja-pie', style: 'margin-top:0' }, guardar)),
+        h('section', { class: 'card rise' },
+          h('div', { class: 'card-h' }, h('h2', null, 'Aspecto')),
+          opciones('Modo', { auto: 'Automático', claro: 'Día', oscuro: 'Noche' }, preferencia(), elegir),
+          h('p', { class: 'nota' }, 'Automático sigue el modo de Claude. Día y Noche se quedan fijos en este dispositivo; también los cambias con el botón de la luna o el sol de arriba.')),
         h('section', { class: 'card rise' },
           h('div', { class: 'card-h' }, h('h2', null, 'Copia de seguridad')),
           h('p', { class: 'nota' }, 'Un archivo con todo lo que guarda la app (suscripciones, avisos, nóminas, inversiones y cargos). Sirve para tenerlo a mano o para volver a cargarlo si algún día hiciera falta.'),

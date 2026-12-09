@@ -1,5 +1,5 @@
 // Cálculos puros: no tocan el DOM ni la base de datos, así se pueden probar solos.
-import { fechaISO, masDias, diasEntre, corta, eurRedondo } from './format.js';
+import { fechaISO, aISO, masDias, diasEntre, corta, diaSemana, relativo, eurRedondo } from './format.js';
 
 export const CICLOS = { mes: 'Cada mes', 'año': 'Cada año', '4 semanas': 'Cada 4 semanas', trimestre: 'Cada trimestre', semana: 'Cada semana' };
 export const SUFIJO = { mes: '/mes', 'año': '/año', '4 semanas': '/4 sem.', trimestre: '/trim.', semana: '/sem.' };
@@ -32,6 +32,53 @@ export function sumarCiclo(d, ciclo, dia) {
   return new Date(y, m, Math.min(dia, finDeMes(y, m)));
 }
 const finDeMes = (y, m) => new Date(y, m + 1, 0).getDate();
+
+/**
+ * Día en que llega la nómina del mes m (0-11; vale fuera de rango, como en Date): el día `dia`, el 30 por
+ * defecto (en febrero, el último). Si cae en sábado o domingo, llega el viernes de antes. Si cae en lunes
+ * puede adelantarse al viernes: ese viernes va en `antes`.
+ */
+export function diaDeCobro(y, m, dia = 30) {
+  const d = new Date(y, m, Math.min(dia, finDeMes(y, m)));
+  const semana = d.getDay();
+  if (semana === 6) return { fecha: masDias(d, -1), antes: null };
+  if (semana === 0) return { fecha: masDias(d, -2), antes: null };
+  return { fecha: d, antes: semana === 1 ? masDias(d, -3) : null };
+}
+
+/**
+ * La barra del mes: cuánto falta para la próxima nómina (si la de este mes ya llegó, la del siguiente) y
+ * cuánto mes llevas. hecho va de 0 a 1 y cuenta hoy a medias, igual que la marca de hoy en la barra.
+ * dia: el de app/ajustes.diaCobro si lo hay; si no, el 30.
+ */
+export function cuentaAtras(hoyD, dia) {
+  dia = Number(dia) || 30;
+  const y = hoyD.getFullYear(), m = hoyD.getMonth();
+  const deEste = diaDeCobro(y, m, dia);
+  const siguiente = deEste.fecha < hoyD;
+  const c = siguiente ? diaDeCobro(y, m + 1, dia) : deEste;
+  const largo = finDeMes(y, m);
+  return {
+    fecha: c.fecha, antes: c.antes, dias: diasEntre(hoyD, c.fecha),
+    // El viernes que ya pasó no cuenta: si la nómina no llegó entonces, llega el lunes.
+    diasAntes: c.antes && c.antes >= hoyD ? diasEntre(hoyD, c.antes) : null,
+    mes: aISO(new Date(y, m + (siguiente ? 1 : 0), 1)).slice(0, 7),
+    deEste, largo, diasFin: largo - hoyD.getDate(), hecho: (hoyD.getDate() - 0.5) / largo
+  };
+}
+
+/** «Hoy», «Mañana», «En 21 días»; con viernes posible, «En 17–20 días» o «Mañana o el lunes». */
+export function cuandoCobras(c) {
+  if (c.diasAntes == null) return relativo(c.dias);
+  if (c.diasAntes >= 2) return 'En ' + c.diasAntes + '–' + c.dias + ' días';
+  return relativo(c.diasAntes) + ' o el lunes';
+}
+
+/** «mié 30», «vie 27 o lun 30» o, si es el mes que viene, «vie 29 ene». */
+export function diaCobroTexto(c, hoyD) {
+  const otroMes = c.fecha.getMonth() !== hoyD.getMonth();
+  return (c.antes ? diaSemana(c.antes) + ' o ' : '') + diaSemana(c.fecha, otroMes);
+}
 
 /** Cobros entre hoy y hoy + dias, adelantando por su ciclo las fechas que ya pasaron. */
 export function proximos(subs, hoy, dias) {

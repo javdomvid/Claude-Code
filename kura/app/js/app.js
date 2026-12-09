@@ -1,4 +1,5 @@
-// Arranque: conecta los datos, enruta por #pantalla, pinta y gestiona la barra flotante y el botón de añadir.
+// Arranque: conecta los datos, enruta por #pantalla, pinta y gestiona las barras flotantes (buscador, modo día/noche,
+// secciones) y el botón de añadir.
 import { estado, alCambiar, conectar } from './store.js';
 import { iniciarMercado, sincronizar } from './market.js';
 import { cerrarHoja, hayHoja } from './sheet.js';
@@ -8,8 +9,10 @@ import { plataformas, vida } from './screens/gastos.js';
 import { nominas } from './screens/nominas.js';
 import { inversiones } from './screens/inversiones.js';
 import { ajustes } from './screens/ajustes.js';
-import { abrirBuscador } from './search.js';
+import { montarBuscador } from './search.js';
+import { iniciarTema, alCambiarTema, alternar, efectivo } from './tema.js';
 import { pasarDocumento } from './avisos.js';
+import { hoy } from './format.js';
 import { editarSuscripcion, editarNomina, editarPosicion } from './editors.js';
 
 const PANTALLAS = { inicio, plataformas, vida, nominas, inversiones, ajustes };
@@ -94,7 +97,7 @@ window.addEventListener('hashchange', () => {
   vista.focus({ preventScroll: true });
 });
 
-// Barra flotante
+// Barra de abajo: secciones
 for (const b of document.querySelectorAll('.nav [data-ruta]')) {
   b.addEventListener('click', () => {
     const r = b.dataset.ruta;
@@ -102,8 +105,16 @@ for (const b of document.querySelectorAll('.nav [data-ruta]')) {
     else location.hash = r;
   });
 }
-document.getElementById('buscar').addEventListener('click', abrirBuscador);
 document.getElementById('perfil').addEventListener('click', () => { location.hash = 'ajustes'; });
+
+// Barra de arriba: buscador en línea y modo día/noche
+montarBuscador();
+const tema = document.getElementById('tema');
+const marcarTema = () => tema.setAttribute('aria-pressed', String(efectivo() === 'oscuro'));
+tema.addEventListener('click', alternar);
+iniciarTema();
+marcarTema();
+alCambiarTema(() => { marcarTema(); pintar(false); });
 
 // Botón de añadir con su menú
 const fab = document.getElementById('fab');
@@ -134,6 +145,20 @@ document.addEventListener('click', (e) => { if (!menu.hidden && !menu.contains(e
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && !menu.hidden) { cerrarMenu(); fab.focus(); }
 });
+
+// Al cambiar de día se repinta (cuenta atrás de la nómina, próximos cobros, «hoy»), con la app abierta a
+// medianoche o al volver a ella.
+let dia = hoy().getTime();
+function mirarDia() {
+  const d = hoy().getTime();
+  if (d !== dia) { dia = d; pintar(false); }
+}
+function esperarMedianoche() {
+  const ahora = new Date();
+  setTimeout(() => { mirarDia(); esperarMedianoche(); }, new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() + 1, 0, 0, 5) - ahora);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) mirarDia(); });
+esperarMedianoche();
 
 pintar(true);
 conectar();

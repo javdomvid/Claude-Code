@@ -38,6 +38,8 @@ export const masDias = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDa
 export const diasEntre = (a, b) => Math.round((b - a) / 864e5);
 export const corta = (d) => d.getDate() + ' ' + MESES[d.getMonth()].slice(0, 3);
 export const larga = (d) => DIAS[d.getDay()][0].toUpperCase() + DIAS[d.getDay()].slice(1) + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()];
+/** «mié 30» o, con el mes, «mié 30 dic». */
+export const diaSemana = (d, conMes = false) => DIAS[d.getDay()].slice(0, 3) + ' ' + d.getDate() + (conMes ? ' ' + MESES[d.getMonth()].slice(0, 3) : '');
 
 /** «2026-07» → «julio», «jul» o «j». */
 export function mesNombre(ym, forma = 'larga') {

@@ -1,7 +1,7 @@
-// Nóminas: la media, cada mes (real o estimada) y lo que te quedó libre en cada uno.
+// Nóminas: la media, cuándo llega la próxima, cada mes (real o estimada) y lo que te quedó libre en cada uno.
 import { h } from '../dom.js';
-import { eur, eurRedondo, mesNombre, mesYAno, mayus } from '../format.js';
-import { resumen, libresPorMes } from '../calc.js';
+import { eur, eurRedondo, mesNombre, mesYAno, mayus, hoy } from '../format.js';
+import { resumen, libresPorMes, cuentaAtras, cuandoCobras, diaCobroTexto } from '../calc.js';
 import { barritas, alturas } from '../charts.js';
 import { fila, cabecera, titulo, botonAnadir, firma, letras } from '../ui.js';
 import { editarNomina } from '../editors.js';
@@ -21,6 +21,8 @@ export function nominas(est, ui, ctx) {
   const bancos = [...new Set(ns.map((n) => n.banco).filter(Boolean))];
   const maxN = ns.reduce((a, b) => (b.neto > a.neto ? b : a), ns[0]);
   const minN = ns.reduce((a, b) => (b.neto < a.neto ? b : a), ns[0]);
+  const hoyD = hoy();
+  const c = cuentaAtras(hoyD, est.ajustes?.diaCobro);
 
   return [
     titulo('Nóminas', botonAnadir('Añadir', () => editarNomina(null))),
@@ -29,7 +31,8 @@ export function nominas(est, ui, ctx) {
         cabecera({
           tono: 't-nom', etiqueta: 'Nómina media', icono: 'nominas', forma: [8, 20, 3],
           grande: eur(r.media),
-          lineas: [ns.length + ' nóminas' + (est_.length ? ' · ' + est_.length + ' estimadas' : '') + (bancos.length ? ' · llegan a ' + bancos.join(' y ') : '')],
+          lineas: [ns.length + ' nóminas' + (est_.length ? ' · ' + est_.length + ' estimadas' : '') + (bancos.length ? ' · llegan a ' + bancos.join(' y ') : ''),
+            'Próxima: ' + diaCobroTexto(c, hoyD) + ' · ' + cuandoCobras(c).toLowerCase()],
           grafico: ult.length ? [barritas(ult.map((n, i) => ({ h: hs[i], c: n.estado !== 'real' ? RAYADO : 'var(--c-bar)' })), { alto: 46, hueco: 5 }), letras(ult.map((n) => n.mes))] : null,
           datos: ns.length ? [
             ['Última · ' + mesNombre(ultima.mes, 'corta'), eurRedondo(Math.round(ultima.neto)) + (ultima.estado !== 'real' ? ' est.' : '')],

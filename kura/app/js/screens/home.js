@@ -1,7 +1,7 @@
-// Inicio: panel de lo libre, tira de ahorro y por revisar, avisos deslizables y la cartera de tarjetas.
+// Inicio: la barra del mes, el panel de lo libre, la tira de ahorro y por revisar, avisos deslizables y la cartera de tarjetas.
 import { h, s, icon, forma, burbuja } from '../dom.js';
-import { eur, eurRedondo, pct, signo, partes, hoy, larga, corta, relativo, mesNombre, masDias, fechaISO } from '../format.js';
-import { resumen, libresPorMes, gastoPorMes, ultimosMeses, sueltos, ideas, avisosHome, proximos, activas, mensual, pasos, cartera, CICLOS, SUFIJO } from '../calc.js';
+import { eur, eurRedondo, pct, signo, partes, hoy, larga, corta, relativo, mesNombre, masDias, fechaISO, aISO } from '../format.js';
+import { resumen, libresPorMes, gastoPorMes, ultimosMeses, sueltos, ideas, avisosHome, proximos, activas, mensual, pasos, cartera, cuentaAtras, cuandoCobras, diaCobroTexto, CICLOS, SUFIJO } from '../calc.js';
 import { barritas, alturas, divergente, pila, reparto, barraFila, ola } from '../charts.js';
 import { fila, tarjeta, ver, firma } from '../ui.js';
 import { LILAS, AZULES, MELOCOTON, textoSobre, pick } from '../colores.js';
@@ -19,11 +19,37 @@ export function inicio(est, ui, ctx) {
   const nombre = est.ajustes?.nombre;
   return [
     h('div', { class: 'saludo' }, h('h1', null, nombre ? 'Hola, ' + nombre : 'Hola'), h('span', null, larga(hoyD))),
+    barraMes(est, hoyD),
     h('div', { class: 'cols' },
       h('div', { class: 'col' }, panel(est, r, ui, ctx), tira(d), carrusel(d, hoyD, ui)),
       h('div', { class: 'col' }, cartera_(est, r, hoyD, ui, ctx))),
     firma()
   ];
+}
+
+/* Barra del mes: a un lado, cuánto falta para la nómina; al otro, cuánto mes llevas hecho. */
+function barraMes(est, hoyD) {
+  const c = cuentaAtras(hoyD, est.ajustes?.diaCobro);
+  const deEsteMes = (f) => f && f.getMonth() === hoyD.getMonth() && f.getFullYear() === hoyD.getFullYear();
+  const en = (f) => 'left:' + ((f.getDate() - 0.5) / c.largo * 100).toFixed(2) + '%';
+  const hecho = (c.hecho * 100).toFixed(2) + '%';
+  const pasado = c.deEste.fecha < hoyD ? ' mb-pasado' : '';
+  const cobroHoy = c.dias === 0 || c.diasAntes === 0;
+  const fin = c.diasFin === 0 ? 'hoy' : c.diasFin === 1 ? '1 día' : c.diasFin + ' días';
+  return h('section', { class: 'mesbar rise', 'aria-label': 'Tu mes' },
+    h('div', { class: 'mesbar-h' },
+      h('div', { class: 'mb-lado' },
+        h('small', null, h('i', { class: 'mb-pt mb-pt-nom' }), 'Nómina · ' + diaCobroTexto(c, hoyD)),
+        h('b', null, cuandoCobras(c))),
+      h('div', { class: 'mb-lado mb-fin' },
+        h('small', null, h('i', { class: 'mb-pt mb-pt-mes' }), 'Fin de mes · ' + fin),
+        h('b', { class: 'num' }, pct(c.hecho * 100, 0), h('small', null, ' hecho')))),
+    h('div', { class: 'mb-pista', role: 'img', 'aria-label': 'Día ' + hoyD.getDate() + ' de ' + c.largo + ': llevas el ' + pct(c.hecho * 100, 0) + ' de ' +
+        mesNombre(aISO(hoyD).slice(0, 7)) + '. La nómina llega el ' + diaCobroTexto(c, hoyD) + ' (' + cuandoCobras(c).toLowerCase() + ').' },
+      h('span', { class: 'mb-hecho', style: 'width:' + hecho }),
+      deEsteMes(c.deEste.antes) ? h('i', { class: 'mb-dia mb-alt' + pasado, style: en(c.deEste.antes) }) : null,
+      deEsteMes(c.deEste.fecha) ? h('i', { class: 'mb-dia' + pasado, style: en(c.deEste.fecha) }) : null,
+      h('i', { class: 'mb-hoy' + (cobroHoy ? ' mb-cobro' : ''), style: 'left:' + hecho })));
 }
 
 /* Panel principal: lo libre al mes (o al año), con minibarras de cada mes y datos reales. */

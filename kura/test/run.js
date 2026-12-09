@@ -54,16 +54,16 @@ async function esperarDatos(page) {
   await page.waitForTimeout(900);
 }
 
-/** Mide desbordes horizontales y textos cortados con puntos suspensivos en la vista actual. */
+/** Mide desbordes horizontales y textos cortados con puntos suspensivos en la vista actual y en las barras flotantes. */
 async function revisar(page, etiqueta) {
   return page.evaluate((etiqueta) => {
     const out = { etiqueta, ancho: document.documentElement.scrollWidth, vista: innerWidth, cortados: [], desbordes: [] };
     // No cuenta lo que recorta o desliza un contenedor (dibujos decorativos, el carrusel de avisos).
     const recortado = (el) => {
-      for (let p = el.parentElement; p && p.id !== 'vista'; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return true;
+      for (let p = el.parentElement; p && p.id !== 'vista' && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== 'visible') return true;
       return false;
     };
-    for (const el of document.querySelectorAll('#vista *')) {
+    for (const el of document.querySelectorAll('#vista *, .top *, .dock *')) {
       const cs = getComputedStyle(el);
       if (el.children.length === 0 && el.textContent.trim() && cs.overflow === 'hidden' && cs.textOverflow === 'ellipsis' && el.scrollWidth > el.clientWidth + 1) out.cortados.push(el.textContent.trim().slice(0, 60));
       const r = el.getBoundingClientRect();
@@ -71,6 +71,9 @@ async function revisar(page, etiqueta) {
       out.desbordes.push((el.className.baseVal ?? el.className) + ' «' + el.textContent.trim().slice(0, 30) + '» ' + Math.round(r.left) + '–' + Math.round(r.right));
     }
     out.desbordes = out.desbordes.slice(0, 12);
+    // Los nombres de la barra de abajo no se pisan entre sí.
+    const lbs = [...document.querySelectorAll('.nav .lb')].map((e) => e.getBoundingClientRect());
+    out.pisados = lbs.slice(1).filter((r, i) => r.left < lbs[i].right - 0.5).length;
     return out;
   }, etiqueta);
 }
@@ -114,7 +117,7 @@ if (require.main === module) {
       await page.evaluate((r) => { location.hash = r; }, r);
       await page.waitForTimeout(1100);
       const rev = await revisar(page, r);
-      c.ok(r + ' sin desbordes', rev.ancho <= rev.vista && !rev.desbordes.length, rev.desbordes.join(' | '));
+      c.ok(r + ' sin desbordes', rev.ancho <= rev.vista && !rev.desbordes.length && !rev.pisados, rev.desbordes.join(' | ') + (rev.pisados ? ' · ' + rev.pisados + ' nombres de la barra pisados' : ''));
       if (rev.cortados.length) console.log('    cortados con «…»:', rev.cortados.join(' | '));
       if (process.env.SHOTS) await page.screenshot({ path: path.join(OUT, r + sufijo + '.png'), fullPage: true });
     }

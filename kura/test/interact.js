@@ -102,15 +102,38 @@ const decimal = (n) => n.toFixed(2).replace('.', ',');
   const nom = (await escrituras()).find((e) => e[0] === 'set' && e[1] === 'nominas/' + P.nominaNueva);
   c.ok('nómina nueva guardada', !!nom && nom[2].neto === 2000 && !(await hayHoja()), JSON.stringify(nom?.[2]));
 
-  // 8. Buscador.
-  await page.click('#buscar');
-  await page.waitForSelector('.hoja input[type=search]');
+  // 8. Buscador en la barra de arriba: resultados en un panel flotante, sin hoja.
+  await page.click('#q');
   await page.keyboard.type(P.buscar);
-  await page.waitForTimeout(200);
-  const resultado = await page.locator('.hoja .resultado').first().innerText().catch(() => '');
-  c.ok('el buscador encuentra «' + P.buscar + '»', resultado.includes(P.editar), resultado.replace(/\n/g, ' | ').slice(0, 120));
+  await page.waitForTimeout(250);
+  const resultado = (await page.locator('#resultados').innerText().catch(() => '')).replace(/\n/g, ' | ');
+  c.ok('busca «' + P.buscar + '» desde la barra', (await page.isVisible('#resultados')) && resultado.includes(P.editar) && !(await hayHoja()), resultado.slice(0, 120));
   await page.screenshot({ path: path.join(OUT, 'i-buscar.png') });
+  await page.locator('#resultados button.fila').first().click();
+  await page.waitForSelector('.hoja');
+  c.ok('un resultado abre su ficha', !(await page.isVisible('#resultados')));
   await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await page.click('#q');
+  await page.waitForTimeout(150);
+  const reabre = await page.isVisible('#resultados');
+  await page.keyboard.press('Escape');
+  const cierra = !(await page.isVisible('#resultados'));
+  await page.keyboard.press('Escape');
+  c.ok('Escape cierra el panel y luego borra', reabre && cierra && (await page.inputValue('#q')) === '');
+
+  // 8b. Modo día/noche desde la barra: cambia los colores y se recuerda.
+  const fondo = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  const tema = () => page.evaluate(() => [document.documentElement.style.colorScheme, localStorage.getItem('kura.tema'), document.getElementById('tema').getAttribute('aria-pressed')].join(','));
+  const f0 = await fondo();
+  await page.click('#tema');
+  await page.waitForTimeout(150);
+  const t1 = await tema(), f1 = await fondo();
+  c.ok('modo noche', t1 === 'dark,oscuro,true' && f1 !== f0, t1 + ' · ' + f0 + ' → ' + f1);
+  await page.screenshot({ path: path.join(OUT, 'i-noche.png') });
+  await page.click('#tema');
+  await page.waitForTimeout(150);
+  c.ok('vuelta al modo día', (await tema()) === 'light,claro,false' && (await fondo()) === f0);
 
   // 9. Tarjetas independientes: abrir Inversiones deja Próximos abierta.
   await page.click('.tarjeta.t-inv > button');
@@ -132,6 +155,9 @@ const decimal = (n) => n.toFixed(2).replace('.', ',');
   await page.waitForTimeout(500);
   const descarga = await page.evaluate(() => window.__descarga);
   c.ok('descarga la copia en JSON', !!descarga && /\.json$/.test(descarga.filename) && descarga.size > 100, JSON.stringify(descarga));
+  await page.click('.opciones button[data-v="auto"]');
+  await page.waitForTimeout(150);
+  c.ok('Ajustes: modo automático', (await tema()) === ',,false');
 
   // 12. Borrar con doble toque y deshacer.
   await page.evaluate(() => { location.hash = 'plataformas'; });
