@@ -1,4 +1,4 @@
-// Ajustes: tu nombre, modo día/noche, copia de seguridad, cómo se actualiza la app y lo que hay guardado.
+// Ajustes: tu nombre, modo día/noche, app de escritorio, copia de seguridad, cómo se actualiza y lo que hay guardado.
 import { h, icon } from '../dom.js';
 import { num, aISO, hoy, fechaISO, corta } from '../format.js';
 import { guardarAjustes, copia, mensajeError } from '../store.js';
@@ -7,6 +7,7 @@ import { titulo, firma, fila } from '../ui.js';
 import { pasarDocumento } from '../avisos.js';
 import { hayMercado, refrescar, puedeRefrescar } from '../market.js';
 import { preferencia, elegir } from '../tema.js';
+import { estadoEscritorio, instalar, abrirApp, puedeAbrir } from '../escritorio.js';
 
 export function ajustes(est, ui, ctx) {
   const d = est.datos;
@@ -38,6 +39,7 @@ export function ajustes(est, ui, ctx) {
           h('div', { class: 'card-h' }, h('h2', null, 'Aspecto')),
           opciones('Modo', { auto: 'Automático', claro: 'Día', oscuro: 'Noche' }, preferencia(), elegir),
           h('p', { class: 'nota' }, 'Automático sigue el modo de Claude. Día y Noche se quedan fijos en este dispositivo; también los cambias con el botón de la luna o el sol de arriba.')),
+        escritorio(ui, ctx),
         h('section', { class: 'card rise' },
           h('div', { class: 'card-h' }, h('h2', null, 'Copia de seguridad')),
           h('p', { class: 'nota' }, 'Un archivo con todo lo que guarda la app (suscripciones, avisos, nóminas, inversiones y cargos). Sirve para tenerlo a mano o para volver a cargarlo si algún día hiciera falta.'),
@@ -61,6 +63,41 @@ export function ajustes(est, ui, ctx) {
           migrado ? h('p', { class: 'nota' }, 'Datos pasados desde «Mis finanzas»' + (fechaISO(migrado.fecha) ? ' el ' + corta(fechaISO(migrado.fecha)) + ' de ' + migrado.fecha.slice(0, 4) : '') + '. Versión de los datos: ' + (est.meta?.esquema ?? 1) + '.') : null))),
     firma()
   ];
+}
+
+/** Instalar KURA. como app de Windows o Mac. El estado llega aparte; mientras, sale cómo hacerlo a mano. */
+function escritorio(ui, ctx) {
+  if (ui.escritorio === undefined) {
+    ui.escritorio = null;
+    estadoEscritorio().then((e) => { ui.escritorio = e; ctx.repintar(); });
+  }
+  const e = ui.escritorio;
+  const fallo = 'No se ha podido. Prueba con «Instalar como app» en el menú del artifact, en la app de Claude.';
+  const textos = {
+    app: 'Ya estás en la app de escritorio de KURA., con su ventana y su icono.',
+    available: 'Instálala en este ordenador: tendrá su propia ventana y su icono, como cualquier app, y abre directa en KURA.',
+    installed: 'Ya la tienes instalada en este ordenador.'
+  };
+  let boton = null;
+  if (e === 'available') {
+    boton = h('button', { type: 'button', class: 'btn', onClick: (ev) => {
+      const b = ev.currentTarget;
+      const pedido = instalar(); // en el mismo clic: sin él, Claude no deja instalar
+      b.disabled = true;
+      pedido.then((r) => {
+        if (r === 'installed') { ui.escritorio = 'installed'; toast('Instalando KURA. como app. Si algo falla, Claude te avisa.'); }
+        else if (r !== 'cancelled') toast(fallo);
+      }, () => toast(fallo)).finally(() => { b.disabled = false; ctx.repintar(); });
+    } }, icon('descargar', 18, 2.2), 'Instalar como app');
+  } else if (e === 'installed' && puedeAbrir()) {
+    boton = h('button', { type: 'button', class: 'btn sec', onClick: () => {
+      abrirApp().then((r) => { if (r === 'failed' || r === 'unavailable') toast('No se ha podido abrir la app.'); }, () => toast('No se ha podido abrir la app.'));
+    } }, icon('derecha', 18, 2.4), 'Abrir la app');
+  }
+  return h('section', { class: 'card rise', 'data-escritorio': e || 'comprobando' },
+    h('div', { class: 'card-h' }, h('h2', null, 'App de escritorio')),
+    h('p', { class: 'nota' }, textos[e] || 'Se instala desde la app de Claude para Windows o Mac: abre KURA. allí y pulsa «Instalar como app» aquí o en el menú del artifact. Tendrá su propia ventana y su icono.'),
+    boton ? h('div', { class: 'acciones' }, boton) : null);
 }
 
 async function descargar(boton, archivo) {

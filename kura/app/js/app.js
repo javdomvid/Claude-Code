@@ -13,6 +13,7 @@ import { montarBuscador } from './search.js';
 import { iniciarTema, alCambiarTema, alternar, efectivo } from './tema.js';
 import { pasarDocumento } from './avisos.js';
 import { hoy } from './format.js';
+import { iniciarEscritorio } from './escritorio.js';
 import { editarSuscripcion, editarNomina, editarPosicion } from './editors.js';
 
 const PANTALLAS = { inicio, plataformas, vida, nominas, inversiones, ajustes };
@@ -162,3 +163,4 @@ esperarMedianoche();
 
 pintar(true);
 conectar();
+iniciarEscritorio();

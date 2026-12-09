@@ -1,7 +1,8 @@
 // Simulación local del runtime de Claude para probar la app: db en memoria, mcp con precios fijos y descargas.
 // Se inyecta con addInitScript. window.__DOCS trae los documentos ({path, data}) y window.__PRECIOS los precios por símbolo.
-// Interruptores para los estados raros: __SIN_DB (sin base de datos), __LIMITE (Alpha Vantage sin cupo), __ERROR_MCP = 'código'.
-// Deja rastro en __escrituras, __llamadas y __descarga para comprobarlo desde las pruebas.
+// Interruptores para los estados raros: __SIN_DB (sin base de datos), __LIMITE (Alpha Vantage sin cupo), __ERROR_MCP = 'código',
+// __ESCRITORIO = 'unavailable' (por defecto, como en el navegador) | 'available' | 'installed' | 'app' (dentro de la app) | 'null'.
+// Deja rastro en __escrituras, __llamadas, __descarga, __instalada, __abierta, __icono y __ventana para comprobarlo desde las pruebas.
 (() => {
   const docs = new Map();
   for (const d of window.__DOCS || []) docs.set(d.path, JSON.parse(JSON.stringify(d.data)));
@@ -80,11 +81,25 @@
     invalidate() {}
   };
   const downloads = { async save({ filename, data }) { await espera(30); window.__descarga = { filename, size: String(data).length }; return { status: 'saved' }; } };
+  // Como la app de Claude: instalar y abrir solo valen dentro de un clic.
+  const conClic = (r) => (navigator.userActivation?.isActive ? r : Promise.reject(new Error('EPERM: hace falta un clic')));
+  let instalacion = window.__ESCRITORIO === 'app' ? 'installed' : window.__ESCRITORIO || 'unavailable';
+  const install = {
+    async state() { await espera(30); return instalacion; },
+    request() { return conClic(espera(50).then(() => { window.__instalada = true; instalacion = 'installed'; return 'installed'; })); },
+    open() { return conClic(espera(30).then(() => { window.__abierta = true; return 'opened'; })); }
+  };
+  const desktop = window.__ESCRITORIO === 'app' ? {
+    install,
+    window: { async setOptions(o) { window.__ventana = o; return { applied: 'now', reloading: false, options: o }; } },
+    app: { dock: { async setIcon(u) { window.__icono = u; return { written: true }; } } }
+  } : { install };
   window.claude = {
     use: async (name) => {
       await espera(40);
       if (window.__SIN_DB && name === 'db') return null;
-      return { db, mcp, downloads }[name] ?? null;
+      if (name === 'desktop' && window.__ESCRITORIO === 'null') return null;
+      return { db, mcp, downloads, desktop }[name] ?? null;
     }
   };
 })();
