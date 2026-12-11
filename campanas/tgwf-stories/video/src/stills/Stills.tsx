@@ -293,6 +293,7 @@ const BannerEnlace: React.FC = () => (
       </div>
       <div style={{ fontFamily: display, fontWeight: 700, fontSize: 52, color: C.accent, letterSpacing: "-0.03em", marginTop: 12 }}>Quedáis, vais, tacháis.</div>
       <div style={{ fontFamily: mono, fontSize: 24, letterSpacing: "0.08em", color: C.ink3, marginTop: 40 }}>JAVDOMVID.COM/TGWFAPP</div>
+      <div style={{ fontFamily: text, fontSize: 24, color: C.ink3, marginTop: 10 }}>Una app de @tuj.apps</div>
     </div>
     <Phone src="capturas/04-inicio.png" width={330} style={{ top: 60, right: 80, rotate: "5deg" }} />
     <Grain id="be" />
@@ -311,6 +312,7 @@ const BannerCabecera: React.FC = () => (
         <div style={{ fontFamily: text, fontSize: 32, color: C.creamDim, marginTop: 16 }}>Listas de sitios con tu gente · javdomvid.com/tgwfapp</div>
       </div>
     </div>
+    <div style={{ position: "absolute", right: 56, bottom: 38, fontFamily: text, fontSize: 22, color: C.creamDim }}>Una app de @tuj.apps</div>
     <Grain id="bc" opacity={0.1} />
   </AbsoluteFill>
 );
@@ -352,6 +354,7 @@ const OgBeta: React.FC = () => (
       </Big>
       <div style={{ fontFamily: text, fontSize: 32, color: C.ink2, marginTop: 26 }}>Listas de sitios con tu gente · por orden de llegada</div>
     </div>
+    <div style={{ position: "absolute", right: 96, bottom: 44, fontFamily: text, fontSize: 24, color: C.ink3 }}>Una app de @tuj.apps</div>
     <Grain id="ogb" />
   </AbsoluteFill>
 );
