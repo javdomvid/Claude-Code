@@ -2,7 +2,7 @@
 
 **En una frase:** todo lo necesario para que la cuenta de la app tenga cara de marca desde el primer día: perfil, 15 publicaciones que forman una parrilla con ritmo, tres reels, stories y los textos de cada cosa.
 
-**El detalle:** todas las piezas usan el mismo sistema que la app (colores, tipografías y el tachón del logo) y están hechas con código. Todo lo que sale son datos de ejemplo del modo demo. Lo único que se menciona de la empresa es **@tuj.apps**, en la bio.
+**El detalle:** todas las piezas usan el mismo sistema que la app (colores, tipografías y el tachón del logo) y están hechas con código. Todo lo que sale son datos de ejemplo del modo demo. Lo único que se menciona de la empresa es **@tuj.apps**: en la bio y, desde el 11-12-2026, como firma al pie de las piezas nuevas («Una app de @tuj.apps»).
 
 ---
 
@@ -118,6 +118,7 @@ Para medir:
 ## 5. Reglas de la cuenta
 
 - La empresa que se menciona es solo **@tuj.apps**. Nada más de la estructura de detrás.
+- **Firma de las apps (11-12-2026):** las apps firman como @tuj.apps, en la bio y al pie de las piezas nuevas. Nunca @javdomvid como firma de una app. La dirección javdomvid.com/tgwfapp sigue siendo la de la app.
 - Datos de ejemplo siempre: Lola, Nico, Vera, Álex y los sitios del modo demo. Nunca quedadas ni nombres de gente real sin su permiso.
 - Nada de personas generadas con IA. Si algún día se usan y son realistas, hay que etiquetarlas (AI Act).
 - Antes de anunciar la cuenta, comprueba que el formulario funciona y que está publicado el arreglo de seguridad (PR #7 de la app).
